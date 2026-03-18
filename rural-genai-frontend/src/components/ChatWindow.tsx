@@ -27,14 +27,14 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
 
   if (messages.length === 0 && !isLoading) {
     return (
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 min-h-0 overflow-y-auto px-3 py-4 pb-28">
         <WelcomeScreen onSelectPrompt={onSelectPrompt} />
       </div>
     );
   }
 
   return (
-    <div className="flex-1 overflow-y-auto px-3 py-4 pb-24">
+    <div className="flex-1 min-h-0 overflow-y-auto px-3 py-4 pb-24">
       {messages.map((message) => (
         <MessageBubble
           key={message.id}

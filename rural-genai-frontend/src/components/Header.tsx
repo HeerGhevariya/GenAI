@@ -1,14 +1,28 @@
 import React, { useState, useEffect } from "react";
-import { FaTrash, FaCog } from "react-icons/fa";
+import { FaTrash, FaCog, FaArrowLeft, FaHome } from "react-icons/fa";
 import { checkHealth } from "../utils/api";
 
 interface HeaderProps {
+  onBack: () => void;
+  onHome: () => void;
   onClearChat: () => void;
   onToggleSettings: () => void;
   isSettingsOpen: boolean;
+  canGoBack: boolean;
+  canGoHome: boolean;
+  isBusy: boolean;
 }
 
-const Header: React.FC<HeaderProps> = ({ onClearChat, onToggleSettings, isSettingsOpen }) => {
+const Header: React.FC<HeaderProps> = ({
+  onBack,
+  onHome,
+  onClearChat,
+  onToggleSettings,
+  isSettingsOpen,
+  canGoBack,
+  canGoHome,
+  isBusy,
+}) => {
   const [isOnline, setIsOnline] = useState<boolean>(false);
 
   useEffect(() => {
@@ -36,6 +50,26 @@ const Header: React.FC<HeaderProps> = ({ onClearChat, onToggleSettings, isSettin
           <span className={`inline-block w-2 h-2 rounded-full ${isOnline ? "bg-green-400" : "bg-red-500"}`} />
           <span className="text-xs text-green-200">{isOnline ? "Live" : "Offline"}</span>
         </div>
+
+        <button
+          onClick={onBack}
+          disabled={!canGoBack || isBusy}
+          className="w-9 h-9 flex items-center justify-center rounded-lg text-green-200 hover:bg-primary-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          aria-label="Go back"
+          title="Previous"
+        >
+          <FaArrowLeft size={14} />
+        </button>
+
+        <button
+          onClick={onHome}
+          disabled={!canGoHome || isBusy}
+          className="w-9 h-9 flex items-center justify-center rounded-lg text-green-200 hover:bg-primary-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          aria-label="Go home"
+          title="Home"
+        >
+          <FaHome size={14} />
+        </button>
 
         <button
           onClick={onToggleSettings}

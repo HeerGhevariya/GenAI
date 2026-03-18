@@ -15,6 +15,7 @@ const App: React.FC = () => {
     language,
     location,
     sendMessage,
+    goBack,
     clearChat,
     setLanguage,
     setLocation,
@@ -71,12 +72,36 @@ const App: React.FC = () => {
     [sendMessage]
   );
 
+  const handleBack = useCallback((): void => {
+    if (isLoading) {
+      return;
+    }
+    stopSpeaking();
+    goBack();
+  }, [goBack, isLoading, stopSpeaking]);
+
+  const handleHome = useCallback(async (): Promise<void> => {
+    if (isLoading) {
+      return;
+    }
+    stopSpeaking();
+    setIsSettingsOpen(false);
+    await clearChat();
+  }, [clearChat, isLoading, stopSpeaking]);
+
   return (
-    <div className="h-screen flex flex-col overflow-hidden bg-gray-50">
+    <div className="h-screen min-h-0 flex flex-col overflow-hidden bg-gray-50">
       <Header
+        onBack={handleBack}
+        onHome={() => {
+          void handleHome();
+        }}
         onClearChat={handleClearChat}
         onToggleSettings={() => setIsSettingsOpen((prev) => !prev)}
         isSettingsOpen={isSettingsOpen}
+        canGoBack={messages.length > 0}
+        canGoHome={messages.length > 0}
+        isBusy={isLoading}
       />
 
       {/* Spacer for fixed header */}

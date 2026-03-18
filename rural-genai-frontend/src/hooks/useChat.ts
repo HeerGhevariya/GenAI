@@ -70,6 +70,32 @@ export function useChat(): UseChatReturn {
     [sessionId, language, location]
   );
 
+  const goBack = useCallback((): void => {
+    if (isLoading) {
+      return;
+    }
+
+    setMessages((prev) => {
+      if (prev.length === 0) {
+        return prev;
+      }
+
+      const next = [...prev];
+      while (
+        next.length > 0 &&
+        (next[next.length - 1].role === "assistant" || next[next.length - 1].role === "error")
+      ) {
+        next.pop();
+      }
+
+      if (next.length > 0 && next[next.length - 1].role === "user") {
+        next.pop();
+      }
+
+      return next;
+    });
+  }, [isLoading]);
+
   const clearChat = useCallback(async (): Promise<void> => {
     try {
       await apiClearHistory(sessionId);
@@ -91,6 +117,7 @@ export function useChat(): UseChatReturn {
     location,
     error,
     sendMessage,
+    goBack,
     clearChat,
     setLanguage,
     setLocation,

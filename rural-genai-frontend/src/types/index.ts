@@ -76,6 +76,7 @@ export interface UseChatReturn {
   location: string;
   error: string | null;
   sendMessage: (text: string) => Promise<void>;
+  goBack: () => void;
   clearChat: () => Promise<void>;
   setLanguage: (code: LanguageCode) => void;
   setLocation: (loc: string) => void;
