@@ -1,7 +1,6 @@
 import type { Language, Domain, DomainType, QuickPrompt } from "./types";
 
-export const API_BASE_URL: string =
-  process.env.REACT_APP_BACKEND_URL || "http://localhost:8000";
+export const API_BASE_URL: string = "http://localhost:8080";
 
 export const LANGUAGES: Language[] = [
   { code: "auto", label: "Auto Detect", flag: "🔍" },

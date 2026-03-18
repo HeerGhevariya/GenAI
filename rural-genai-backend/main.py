@@ -74,12 +74,12 @@ def _print_routes(application: FastAPI) -> None:
             for method in sorted(methods):
                 print(f"   {method:7s}  {path}")
     print("=" * 52)
-    print("📖  Swagger docs → http://localhost:8000/docs")
-    print("📖  ReDoc        → http://localhost:8000/redoc\n")
+    print("📖  Swagger docs → http://localhost:8080/docs")
+    print("📖  ReDoc        → http://localhost:8080/redoc\n")
 
 
 # ── Direct Execution ─────────────────────────────────────────────────────────
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run("main:app", host="0.0.0.0", port=8080, reload=True)

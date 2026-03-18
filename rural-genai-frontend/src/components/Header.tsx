@@ -12,9 +12,16 @@ const Header: React.FC<HeaderProps> = ({ onClearChat, onToggleSettings, isSettin
   const [isOnline, setIsOnline] = useState<boolean>(false);
 
   useEffect(() => {
-    checkHealth()
-      .then(() => setIsOnline(true))
-      .catch(() => setIsOnline(false));
+    const check = () => {
+      checkHealth()
+        .then(() => setIsOnline(true))
+        .catch(() => setIsOnline(false));
+    };
+
+    check(); // Initial check
+    const intervalId = setInterval(check, 10000); // Poll every 10s
+
+    return () => clearInterval(intervalId);
   }, []);
 
   return (
