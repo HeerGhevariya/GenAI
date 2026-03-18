@@ -1,0 +1,94 @@
+export type Role = "user" | "assistant" | "error";
+
+export type LanguageCode = "auto" | "hi" | "gu" | "en" | "hinglish";
+
+export type DomainType = "agriculture" | "banking" | "government" | "general";
+
+export interface Language {
+  code: LanguageCode;
+  label: string;
+  flag: string;
+}
+
+export interface Domain {
+  label: string;
+  icon: string;
+  color: "green" | "blue" | "orange" | "gray";
+}
+
+export interface QuickPrompt {
+  text: string;
+  label: string;
+  domain: DomainType;
+}
+
+export interface Message {
+  id: string;
+  role: Role;
+  content: string;
+  timestamp: string;
+  language: LanguageCode | null;
+  domain: DomainType | null;
+}
+
+export interface ChatRequest {
+  message: string;
+  session_id: string;
+  language: LanguageCode;
+  location: string;
+}
+
+export interface ChatResponse {
+  reply: string;
+  language: LanguageCode;
+  domain: DomainType;
+  session_id: string;
+}
+
+export interface VoiceTranscribeResponse {
+  transcribed_text: string;
+  language: LanguageCode;
+}
+
+export interface TTSRequest {
+  text: string;
+  language: LanguageCode;
+}
+
+export interface HistoryMessage {
+  role: Role;
+  content: string;
+  language: LanguageCode;
+  domain: DomainType;
+  timestamp: string;
+}
+
+export interface HealthResponse {
+  status: string;
+  message: string;
+}
+
+export interface UseChatReturn {
+  messages: Message[];
+  isLoading: boolean;
+  sessionId: string;
+  language: LanguageCode;
+  location: string;
+  error: string | null;
+  sendMessage: (text: string) => Promise<void>;
+  clearChat: () => Promise<void>;
+  setLanguage: (code: LanguageCode) => void;
+  setLocation: (loc: string) => void;
+}
+
+export interface UseVoiceReturn {
+  isRecording: boolean;
+  isProcessing: boolean;
+  isSpeaking: boolean;
+  error: string | null;
+  startRecording: () => Promise<void>;
+  stopRecording: () => void;
+  transcribeRecording: (blob: Blob) => Promise<VoiceTranscribeResponse | null>;
+  speakText: (text: string, language: LanguageCode) => Promise<void>;
+  stopSpeaking: () => void;
+}
