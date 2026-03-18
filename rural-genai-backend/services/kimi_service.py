@@ -65,16 +65,18 @@ def ask_kimi(
 
     try:
         system_prompt = get_domain_system_prompt(domain, language, weather)
+        formatted_history = [
+            {"role": msg["role"], "content": msg["content"]}
+            for msg in chat_history
+            if msg["role"] in ["user", "assistant"]
+        ]
 
         messages = [{"role": "system", "content": system_prompt}]
 
         # Append last 6 history messages for context
-        recent_history = chat_history[-6:] if len(chat_history) > 6 else chat_history
+        recent_history = formatted_history[-6:] if len(formatted_history) > 6 else formatted_history
         for msg in recent_history:
-            messages.append({
-                "role": msg.get("role", "user"),
-                "content": msg.get("content", ""),
-            })
+            messages.append(msg)
 
         # Current user message
         messages.append({"role": "user", "content": message})

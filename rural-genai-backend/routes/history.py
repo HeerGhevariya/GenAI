@@ -4,7 +4,7 @@ Chat history routes — retrieve and delete session message history.
 
 from fastapi import APIRouter, HTTPException
 
-from database.db import get_session_history, delete_session_history
+from database.db import get_full_session_history, delete_session_history
 
 router = APIRouter()
 
@@ -17,12 +17,7 @@ async def get_history(session_id: str):
     Each message includes: role, content, language, domain, timestamp.
     """
     try:
-        messages = await get_session_history(session_id, limit=20)
-        return {
-            "session_id": session_id,
-            "count": len(messages),
-            "messages": messages,
-        }
+        return await get_full_session_history(session_id, limit=20)
     except Exception as exc:
         print(f"⚠️  History retrieval error: {exc}")
         raise HTTPException(status_code=500, detail=f"Failed to retrieve history: {exc}")
@@ -36,12 +31,8 @@ async def clear_history(session_id: str):
     Returns the number of messages deleted.
     """
     try:
-        deleted = await delete_session_history(session_id)
-        return {
-            "session_id": session_id,
-            "deleted": deleted,
-            "message": f"Deleted {deleted} message(s) for session '{session_id}'.",
-        }
+        await delete_session_history(session_id)
+        return {"message": "Chat history cleared successfully"}
     except Exception as exc:
         print(f"⚠️  History deletion error: {exc}")
         raise HTTPException(status_code=500, detail=f"Failed to delete history: {exc}")

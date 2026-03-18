@@ -1,131 +1,64 @@
-"""
-Database layer using async SQLAlchemy + aiosqlite.
-Provides tables for sessions and messages, and async helper functions.
-"""
-
+from motor.motor_asyncio import AsyncIOMotorClient
+from datetime import datetime
 import os
-from datetime import datetime, timezone
 
-from sqlalchemy import Column, Integer, String, DateTime, Text
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from sqlalchemy.orm import sessionmaker, declarative_base
-from dotenv import load_dotenv
+MONGO_URI = "mongodb://localhost:27017/"
+DB_NAME = "GenAI"
+COLLECTION_NAME = "GenAI"
 
-load_dotenv()
-
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite+aiosqlite:///./chat_history.db")
-
-engine = create_async_engine(DATABASE_URL, echo=False)
-async_session_factory = sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
-
-Base = declarative_base()
+client: AsyncIOMotorClient = None
+db = None
+collection = None
 
 
-# ── ORM Models ───────────────────────────────────────────────────────────────
-
-class Session(Base):
-    """Tracks unique chat sessions."""
-    __tablename__ = "sessions"
-
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    session_id = Column(String(128), unique=True, nullable=False, index=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+async def init_db():
+    global client, db, collection
+    client = AsyncIOMotorClient(MONGO_URI)
+    db = client[DB_NAME]
+    collection = db[COLLECTION_NAME]
+    print(f"✅ Connected to MongoDB: {DB_NAME} → {COLLECTION_NAME}")
 
 
-class Message(Base):
-    """Stores individual chat messages."""
-    __tablename__ = "messages"
-
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    session_id = Column(String(128), nullable=False, index=True)
-    role = Column(String(16), nullable=False)          # "user" or "assistant"
-    content = Column(Text, nullable=False)
-    language = Column(String(16), default="hi")
-    domain = Column(String(32), default="general")
-    timestamp = Column(DateTime, default=lambda: datetime.now(timezone.utc))
-
-
-# ── Helper Functions ─────────────────────────────────────────────────────────
-
-async def init_db() -> None:
-    """Create all tables if they do not already exist."""
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-    print("✅ Database initialised successfully.")
+async def close_db():
+    global client
+    if client:
+        client.close()
 
 
 async def save_message(
     session_id: str,
     role: str,
     content: str,
-    language: str = "hi",
-    domain: str = "general",
+    language: str,
+    domain: str,
 ) -> None:
-    """Persist a single message and ensure its session row exists."""
-    async with async_session_factory() as session:
-        try:
-            # Upsert session row (ignore if already exists)
-            from sqlalchemy import select
-            result = await session.execute(
-                select(Session).where(Session.session_id == session_id)
-            )
-            if result.scalars().first() is None:
-                session.add(Session(session_id=session_id))
-
-            session.add(
-                Message(
-                    session_id=session_id,
-                    role=role,
-                    content=content,
-                    language=language,
-                    domain=domain,
-                )
-            )
-            await session.commit()
-        except Exception as exc:
-            await session.rollback()
-            print(f"⚠️  Error saving message: {exc}")
+    document = {
+        "session_id": session_id,
+        "role": role,
+        "content": content,
+        "language": language,
+        "domain": domain,
+        "timestamp": datetime.utcnow().isoformat(),
+    }
+    await collection.insert_one(document)
 
 
-async def get_session_history(session_id: str, limit: int = 20) -> list[dict]:
-    """Return the last *limit* messages for a session, oldest first."""
-    async with async_session_factory() as session:
-        try:
-            from sqlalchemy import select
-            stmt = (
-                select(Message)
-                .where(Message.session_id == session_id)
-                .order_by(Message.timestamp.desc())
-                .limit(limit)
-            )
-            result = await session.execute(stmt)
-            rows = result.scalars().all()
-            # Return in chronological order
-            return [
-                {
-                    "role": m.role,
-                    "content": m.content,
-                    "language": m.language,
-                    "domain": m.domain,
-                    "timestamp": m.timestamp.isoformat() if m.timestamp else None,
-                }
-                for m in reversed(rows)
-            ]
-        except Exception as exc:
-            print(f"⚠️  Error fetching history: {exc}")
-            return []
+async def get_session_history(session_id: str, limit: int = 6) -> list:
+    cursor = collection.find(
+        {"session_id": session_id},
+        {"_id": 0},
+    ).sort("timestamp", -1).limit(limit)
+    messages = await cursor.to_list(length=limit)
+    return list(reversed(messages))
 
 
-async def delete_session_history(session_id: str) -> int:
-    """Delete all messages for a session. Returns count of deleted rows."""
-    async with async_session_factory() as session:
-        try:
-            from sqlalchemy import delete
-            stmt = delete(Message).where(Message.session_id == session_id)
-            result = await session.execute(stmt)
-            await session.commit()
-            return result.rowcount
-        except Exception as exc:
-            await session.rollback()
-            print(f"⚠️  Error deleting history: {exc}")
-            return 0
+async def get_full_session_history(session_id: str, limit: int = 20) -> list:
+    cursor = collection.find(
+        {"session_id": session_id},
+        {"_id": 0},
+    ).sort("timestamp", 1).limit(limit)
+    return await cursor.to_list(length=limit)
+
+
+async def delete_session_history(session_id: str) -> None:
+    await collection.delete_many({"session_id": session_id})

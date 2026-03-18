@@ -4,25 +4,11 @@ Rural GenAI Backend — FastAPI application entry-point.
 Starts the server, initialises the database, and mounts all routers.
 """
 
-from contextlib import asynccontextmanager
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from database.db import init_db
+from database.db import init_db, close_db
 from routes import chat, voice, history
-
-
-# ── Lifespan (startup / shutdown) ────────────────────────────────────────────
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    """Run startup tasks before yielding, and cleanup after."""
-    # Startup
-    await init_db()
-    _print_routes(app)
-    yield
-    # Shutdown (nothing to clean up for now)
 
 
 # ── App Factory ──────────────────────────────────────────────────────────────
@@ -35,8 +21,17 @@ app = FastAPI(
         "agriculture, banking safety, and government welfare domains."
     ),
     version="1.0.0",
-    lifespan=lifespan,
 )
+
+
+@app.on_event("startup")
+async def startup():
+    await init_db()
+
+
+@app.on_event("shutdown")
+async def shutdown():
+    await close_db()
 
 # CORS — allow all origins so any frontend can connect
 app.add_middleware(

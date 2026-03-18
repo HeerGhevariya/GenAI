@@ -49,6 +49,15 @@ async def chat(request: ChatRequest):
         # 4 — History (last 6 messages for LLM context)
         history = await get_session_history(request.session_id, limit=6)
 
+        # Persist user message immediately after receiving it
+        await save_message(
+            session_id=request.session_id,
+            role="user",
+            content=request.message,
+            language=language,
+            domain=domain,
+        )
+
         # 5 — LLM
         reply = ask_kimi(
             message=request.message,
@@ -59,14 +68,7 @@ async def chat(request: ChatRequest):
             chat_history=history,
         )
 
-        # 6 — Persist
-        await save_message(
-            session_id=request.session_id,
-            role="user",
-            content=request.message,
-            language=language,
-            domain=domain,
-        )
+        # 6 — Persist assistant message after generating reply
         await save_message(
             session_id=request.session_id,
             role="assistant",
