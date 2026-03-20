@@ -10,6 +10,14 @@ interface MessageBubbleProps {
   isSpeaking: boolean;
 }
 
+const LANGUAGE_DISPLAY_NAMES: Record<LanguageCode, string> = {
+  auto: "Auto Detect",
+  hi: "Hindi",
+  gu: "Gujarati",
+  en: "English",
+  hinglish: "Hinglish",
+};
+
 const MessageBubble: React.FC<MessageBubbleProps> = ({ message, onSpeak, isSpeaking }) => {
   if (message.role === "error") {
     return (
@@ -49,7 +57,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, onSpeak, isSpeak
               <DomainBadge domain={message.domain} />
               {message.language && (
                 <span className="text-xs px-1.5 py-0.5 bg-gray-100 text-gray-500 rounded-full">
-                  {message.language}
+                  {LANGUAGE_DISPLAY_NAMES[message.language] ?? message.language}
                 </span>
               )}
             </div>
