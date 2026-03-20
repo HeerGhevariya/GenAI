@@ -120,6 +120,23 @@ export async function clearHistory(sessionId: string): Promise<void> {
   }
 }
 
+export async function sendWhatsAppMessage(
+  to: string,
+  text: string
+): Promise<any> {
+  try {
+    const response = await apiClient.post("/whatsapp/send", {
+      to,
+      text,
+    });
+    return response.data;
+  } catch (error) {
+    throw error instanceof Error
+      ? error
+      : new Error("व्हाट्सएप भेजने में त्रुटि। / Failed to send WhatsApp message.");
+  }
+}
+
 export async function checkHealth(): Promise<HealthResponse> {
   try {
     const response = await apiClient.get<HealthResponse>("/");

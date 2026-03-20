@@ -6,6 +6,11 @@ import httpx
 
 WHATSAPP_TOKEN = os.getenv("WHATSAPP_TOKEN")
 PHONE_NUMBER_ID = os.getenv("PHONE_NUMBER_ID")
+if not WHATSAPP_TOKEN:
+    raise RuntimeError("WHATSAPP_TOKEN is not set in environment. Set WHATSAPP_TOKEN in .env or host env.")
+if not PHONE_NUMBER_ID:
+    raise RuntimeError("PHONE_NUMBER_ID is not set in environment. Set PHONE_NUMBER_ID in .env or host env.")
+
 BASE_URL = f"https://graph.facebook.com/v18.0/{PHONE_NUMBER_ID}/messages"
 MEDIA_URL = f"https://graph.facebook.com/v18.0/{PHONE_NUMBER_ID}/media"
 
@@ -16,6 +21,11 @@ HEADERS = {
 
 
 async def send_text(user_phone: str, text: str) -> Dict[str, Any]:
+    if not user_phone or not user_phone.isdigit() or len(user_phone) < 10:
+        raise ValueError("Invalid phone number. Must be digits with country code, e.g. 919924358593.")
+    if not text or not text.strip():
+        raise ValueError("Message text cannot be empty.")
+
     payload = {
         "messaging_product": "whatsapp",
         "to": user_phone,
