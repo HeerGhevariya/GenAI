@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rural GenAI WhatsApp Demo</title>
+  <style>
+    body { background: #f0f0f0; font-family: 'Helvetica Neue', Arial, sans-serif; margin: 0; padding: 0; }
+    .screen { width: min(480px, 100%); margin: 1rem auto; border: 1px solid #ccc; border-radius: 16px; overflow: hidden; box-shadow: 0 3px 20px rgba(0,0,0,.18); background: #fff; }
+    .header { background: #075E54; color: white; padding: 1rem; display: flex; align-items: center; gap: 0.75rem; }
+    .chat{min-height: 400px; padding: 1rem; display: flex; flex-direction: column; gap: 0.6rem; overflow-y: auto; background: #e5ddd5; }
+    .bubble { padding: .75rem 1rem; border-radius: 14px; max-width: 78%; line-height: 1.4; }
+    .bubble.user { margin-left: auto; background: #dcf8c6; }
+    .bubble.bot { margin-right: auto; background: #fff; }
+    .typing { font-style: italic; color: #555; }
+    .controls { display: flex; gap: .5rem; padding: .75rem; border-top: 1px solid #ccc; background: #f2f2f2; }
+  </style>
+</head>
+<body>
+<div class="screen">
+  <div class="header"><strong>Rural GenAI</strong> WhatsApp Demo</div>
+  <div id="chat" class="chat"></div>
+  <div class="controls"><button id="replay">Replay</button></div>
+</div>
+<script>
+const steps = [
+  {who:'bot',text:'🙏 नमस्ते! Rural GenAI में आपका स्वागत है!\n\nमैं आपकी मदद कर सकता हूँ:\n🌾 खेती\n🏦 बैंकिंग\n🏛️ सरकारी योजनाएँ\n☁️ मौसम\n\nसबसे पहले, कृपया अपना district बताइए (जैसे: Surat, Patna, Nagpur)'},
+  {who:'user',text:'Surat'},
+  {who:'bot',text:'✅ *Surat* सफलतापूर्वक पंजीकृत हुआ!\n\nकृपया भाषा चुनें:'},
+  {who:'user',text:'हिंदी'},
+  {who:'bot',text:'🌟 पंजीकरण पूरा!\n\nअब आप निम्न में से चुन सकते हैं:\n1️⃣ कृषि\n2️⃣ बैंकिंग\n3️⃣ सरकारी योजनाएँ\n4️⃣ मौसम'},
+  {who:'user',text:'मेरी सरसों की फसल में कीट लग गए हैं'},
+  {who:'bot',text:'कृपया अपने खेत की मिट्टी का प्रकार और कीट का नाम बताएँ। सामान्य सलाह: क्षार युक्त पानी देना, नीम तेल का छिड़काव, और फसल चक्र का पालन करें।'},
+  {who:'user',text:'[Voice note]'},
+  {who:'bot',text:'Voice note मिला! Transcribing...'},
+  {who:'bot',text:'ट्रांसक्राइब परिणाम: मुझे सरसों की फसल के बारे में बताएं।'},
+  {who:'user',text:'PM Kisan योजना के बारे में बताओ'},
+  {who:'bot',text:'PM Kisan योजना के लिए 6000 रुपये प्रति वर्ष दी जाती है। पात्रता के लिए pmkisan.gov.in पर पंजीकरण करें और अपने आधार को लिंक करें।'}
+];
+
+const chatEl = document.getElementById('chat');
+
+function appendBubble(step) {
+  const div = document.createElement('div');
+  div.className = 'bubble ' + step.who;
+  div.innerText = step.text;
+  chatEl.appendChild(div);
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+
+let current = 0;
+
+function runDemo() {
+  chatEl.innerHTML = '';
+  current = 0;
+  const tick = () => {
+    if (current >= steps.length) return;
+    const step = steps[current++];
+    const typing = document.createElement('div');
+    typing.className = 'bubble bot typing';
+    typing.innerText = 'Typing...';
+    chatEl.appendChild(typing);
+    chatEl.scrollTop = chatEl.scrollHeight;
+    setTimeout(() => {
+      chatEl.removeChild(typing);
+      appendBubble(step);
+      setTimeout(tick, 700);
+    }, step.who==='bot'? 1100: 400);
+  };
+  tick();
+}
+
+document.getElementById('replay').addEventListener('click', runDemo);
+runDemo();
+</script>
+</body>
+</html>
