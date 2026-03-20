@@ -5,16 +5,19 @@ import InputBar from "./components/InputBar";
 import LanguageSelector from "./components/LanguageSelector";
 import LocationInput from "./components/LocationInput";
 import { useChat } from "./hooks/useChat";
-import { useVoice } from "./hooks/useVoice";
+import useVoice from "./hooks/useVoice";
 import type { LanguageCode } from "./types";
 
 const App: React.FC = () => {
   const {
     messages,
     isLoading,
+    sessionId,
     language,
     location,
     sendMessage,
+    sendImageAnalysis,
+    addErrorMessage,
     goBack,
     clearChat,
     setLanguage,
@@ -46,13 +49,12 @@ const App: React.FC = () => {
   );
 
   const handleTranscribed = useCallback(
-    (text: string, lang: LanguageCode): void => {
+    (_text: string, lang: LanguageCode): void => {
       if (lang !== "auto") {
         setLanguage(lang);
       }
-      sendMessage(text);
     },
-    [setLanguage, sendMessage]
+    [setLanguage]
   );
 
   const handleClearChat = useCallback((): void => {
@@ -70,6 +72,13 @@ const App: React.FC = () => {
       sendMessage(text);
     },
     [sendMessage]
+  );
+
+  const handleImageError = useCallback(
+    (message: string): void => {
+      addErrorMessage(message);
+    },
+    [addErrorMessage]
   );
 
   const handleBack = useCallback((): void => {
@@ -129,6 +138,11 @@ const App: React.FC = () => {
         onSend={sendMessage}
         isLoading={isLoading}
         onTranscribed={handleTranscribed}
+        sessionId={sessionId}
+        language={language}
+        location={location}
+        onImageAnalysis={sendImageAnalysis}
+        onImageError={handleImageError}
       />
     </div>
   );

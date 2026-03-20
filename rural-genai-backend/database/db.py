@@ -1,8 +1,12 @@
 from motor.motor_asyncio import AsyncIOMotorClient
 from datetime import datetime
 import os
+from dotenv import load_dotenv
 
-MONGO_URI = "mongodb://localhost:27017/"
+load_dotenv(override=True)
+
+MONGO_URI = os.getenv("DATABASE_URL", "mongodb://localhost:27017/").strip()
+print(f"🍃 MongoDB URI: {MONGO_URI}")
 DB_NAME = "GenAI"
 COLLECTION_NAME = "GenAI"
 

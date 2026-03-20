@@ -1,3 +1,15 @@
+from dotenv import load_dotenv
+load_dotenv(override=True)
+
+import os
+_key = os.getenv("GEMINI_API_KEY", "")
+print(f"\n{'='*60}")
+print(f"🚀 Gramin Sahayak Backend Starting...")
+print(f"🔑 GEMINI_API_KEY: {'✅ ' + _key[:15] + '...' if _key else '❌ NOT FOUND'}")
+print(f"🍃 MongoDB: {os.getenv('DATABASE_URL', 'mongodb://localhost:27017/')}")
+print(f"🌤️  Weather: {'✅ Set' if os.getenv('OPENWEATHER_API_KEY') else '⚠️ Not set'}")
+print(f"{'='*60}\n")
+
 """
 Rural GenAI Backend — FastAPI application entry-point.
 
@@ -9,6 +21,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from database.db import init_db, close_db
 from routes import chat, voice, history
+from routes.image import router as image_router
 
 
 # ── App Factory ──────────────────────────────────────────────────────────────
@@ -40,6 +53,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["*"],
 )
 
 
@@ -48,6 +62,7 @@ app.add_middleware(
 app.include_router(chat.router, prefix="/chat", tags=["Chat"])
 app.include_router(voice.router, prefix="/voice", tags=["Voice"])
 app.include_router(history.router, prefix="/history", tags=["History"])
+app.include_router(image_router, prefix="/image", tags=["Image Analysis"])
 
 
 # ── Health Check ─────────────────────────────────────────────────────────────
@@ -65,7 +80,7 @@ async def health_check():
 
 def _print_routes(application: FastAPI) -> None:
     """Print all registered routes at startup for quick reference."""
-    print("\n🚀  Rural GenAI Backend is starting up!")
+    print("\n🚀 Rural GenAI Backend running — Gemini 2.0 Flash")
     print("=" * 52)
     for route in application.routes:
         methods = getattr(route, "methods", None)

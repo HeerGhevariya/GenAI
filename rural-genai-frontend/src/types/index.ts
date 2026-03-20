@@ -1,3 +1,5 @@
+import type { MutableRefObject } from "react";
+
 export type Role = "user" | "assistant" | "error";
 
 export type LanguageCode = "auto" | "hi" | "gu" | "en" | "hinglish";
@@ -29,6 +31,8 @@ export interface Message {
   timestamp: string;
   language: LanguageCode | null;
   domain: DomainType | null;
+  imagePreviewUrl?: string;
+  isImageMessage?: boolean;
 }
 
 export interface ChatRequest {
@@ -43,6 +47,22 @@ export interface ChatResponse {
   language: LanguageCode;
   domain: DomainType;
   session_id: string;
+}
+
+export interface ImageAnalysisResponse {
+  reply: string;
+  language: LanguageCode;
+  domain: DomainType;
+  session_id: string;
+  image_analyzed: boolean;
+  filename: string;
+}
+
+export type ImageUploadState = "idle" | "uploading" | "analyzing" | "done" | "error";
+
+export interface ImageMessage extends Message {
+  imagePreviewUrl?: string;
+  isImageMessage: boolean;
 }
 
 export interface VoiceTranscribeResponse {
@@ -76,6 +96,13 @@ export interface UseChatReturn {
   location: string;
   error: string | null;
   sendMessage: (text: string) => Promise<void>;
+  sendImageAnalysis: (
+    reply: string,
+    language: LanguageCode,
+    domain: DomainType,
+    imagePreviewUrl: string
+  ) => void;
+  addErrorMessage: (message: string) => void;
   goBack: () => void;
   clearChat: () => Promise<void>;
   setLanguage: (code: LanguageCode) => void;
@@ -89,7 +116,13 @@ export interface UseVoiceReturn {
   error: string | null;
   startRecording: () => Promise<void>;
   stopRecording: () => void;
-  transcribeRecording: (blob: Blob) => Promise<VoiceTranscribeResponse | null>;
+  transcribeRecording: (
+    blob: Blob,
+    language?: LanguageCode
+  ) => Promise<VoiceTranscribeResponse | null>;
   speakText: (text: string, language: LanguageCode) => Promise<void>;
   stopSpeaking: () => void;
+  mediaRecorderRef: MutableRefObject<MediaRecorder | null>;
+  audioChunksRef: MutableRefObject<Blob[]>;
+  voiceState: "idle" | "recording" | "processing";
 }

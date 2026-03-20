@@ -4,9 +4,12 @@ openai
 SpeechRecognition
 gTTS
 langdetect
-motor
-pymongo
+motor==3.5.1
+pymongo==4.8.0
 python-dotenv
 httpx
 python-multipart
+Pillow
 pydub
+uvloop
+# requires ffmpeg installed on system

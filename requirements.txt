@@ -1,0 +1,3 @@
+# See rural-genai-backend/requirements.txt for backend dependencies
+# This file exists only for reference
+httpx>=0.24.0

@@ -1,16 +1,58 @@
 import React, { useCallback, useRef } from "react";
 import { FaMicrophone, FaStop } from "react-icons/fa";
-import { useVoice } from "../hooks/useVoice";
+import useVoice from "../hooks/useVoice";
 import type { LanguageCode } from "../types";
 
-type VoiceState = "idle" | "recording" | "processing";
+type SpeechRecognitionLike = {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  onresult: ((event: SpeechRecognitionEvent) => void) | null;
+  onerror: ((event: Event) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+};
+
+type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
+
+type SpeechRecognitionEvent = {
+  resultIndex: number;
+  results: {
+    length: number;
+    [index: number]: {
+      isFinal: boolean;
+      [altIndex: number]: {
+        transcript: string;
+      };
+    };
+  };
+};
+
+type WindowWithSpeechRecognition = Window & {
+  SpeechRecognition?: SpeechRecognitionCtor;
+  webkitSpeechRecognition?: SpeechRecognitionCtor;
+};
 
 interface VoiceButtonProps {
   onTranscribed: (text: string, language: LanguageCode) => void;
   isDisabled: boolean;
+  language: LanguageCode;
 }
 
-const VoiceButton: React.FC<VoiceButtonProps> = ({ onTranscribed, isDisabled }) => {
+const VoiceButton: React.FC<VoiceButtonProps> = ({
+  onTranscribed,
+  isDisabled,
+  language,
+}) => {
+  const recordingStartedAtRef = useRef<number>(0);
+  const speechRecognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const speechTranscriptRef = useRef<string>("");
+  const speechAvailableRef = useRef<boolean>(false);
+  const speechErrorRef = useRef<string | null>(null);
+  const speechStopPromiseRef = useRef<Promise<void> | null>(null);
+  const speechStopResolveRef = useRef<(() => void) | null>(null);
+
   const {
     isRecording,
     isProcessing,
@@ -18,53 +60,194 @@ const VoiceButton: React.FC<VoiceButtonProps> = ({ onTranscribed, isDisabled }) 
     stopRecording,
     transcribeRecording,
     error,
+    mediaRecorderRef,
+    audioChunksRef,
+    voiceState,
   } = useVoice();
 
-  const chunksRef = useRef<Blob[]>([]);
-  const recorderRef = useRef<MediaRecorder | null>(null);
+  const mapSpeechLanguage = useCallback((lang: LanguageCode): string => {
+    if (lang === "hi") {
+      return "hi-IN";
+    }
+    if (lang === "gu") {
+      return "gu-IN";
+    }
+    if (lang === "en") {
+      return "en-IN";
+    }
+    if (lang === "hinglish") {
+      return "hi-IN";
+    }
+    return navigator.language || "hi-IN";
+  }, []);
 
-  const voiceState: VoiceState = isProcessing
-    ? "processing"
-    : isRecording
-    ? "recording"
-    : "idle";
+  const getSpeechRecognitionCtor = useCallback((): SpeechRecognitionCtor | null => {
+    const speechWindow = window as WindowWithSpeechRecognition;
+    return speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition ?? null;
+  }, []);
 
   const handleClick = useCallback(async (): Promise<void> => {
-    if (isDisabled || isProcessing) return;
+    if (isDisabled || isProcessing) {
+      return;
+    }
 
-    if (!isRecording) {
-      // Start recording — also capture our own chunks for transcription
-      chunksRef.current = [];
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        const recorder = new MediaRecorder(stream);
-        recorderRef.current = recorder;
-        recorder.ondataavailable = (e: BlobEvent): void => {
-          if (e.data.size > 0) chunksRef.current.push(e.data);
-        };
-        recorder.start();
-      } catch {
-        // useVoice will handle error display
-      }
-      await startRecording();
-    } else {
-      // Stop recording & transcribe
-      stopRecording();
-      if (recorderRef.current && recorderRef.current.state === "recording") {
-        recorderRef.current.stop();
-        recorderRef.current.stream.getTracks().forEach((t) => t.stop());
-      }
-      // Wait a tiny bit for chunks to finalize
-      await new Promise<void>((r) => setTimeout(r, 300));
-      if (chunksRef.current.length > 0) {
-        const blob = new Blob(chunksRef.current, { type: "audio/webm" });
-        const result = await transcribeRecording(blob);
-        if (result) {
-          onTranscribed(result.transcribed_text, result.language);
+    if (voiceState === "idle") {
+      recordingStartedAtRef.current = Date.now();
+      speechTranscriptRef.current = "";
+      speechAvailableRef.current = false;
+      speechErrorRef.current = null;
+      speechStopPromiseRef.current = null;
+      speechStopResolveRef.current = null;
+
+      const RecognitionCtor = getSpeechRecognitionCtor();
+      if (RecognitionCtor) {
+        try {
+          const recognizer = new RecognitionCtor();
+          recognizer.lang = mapSpeechLanguage(language);
+          recognizer.interimResults = false;
+          recognizer.continuous = false;
+
+          const stopPromise = new Promise<void>((resolve) => {
+            speechStopResolveRef.current = resolve;
+          });
+          speechStopPromiseRef.current = stopPromise;
+
+          recognizer.onresult = (event: SpeechRecognitionEvent): void => {
+            let text = "";
+            for (let i = event.resultIndex; i < event.results.length; i += 1) {
+              const result = event.results[i];
+              if (result.isFinal) {
+                text += ` ${result[0].transcript}`;
+              }
+            }
+            if (text.trim()) {
+              speechTranscriptRef.current = `${speechTranscriptRef.current} ${text}`.trim();
+            }
+          };
+
+          recognizer.onerror = (event: Event): void => {
+            console.log("SpeechRecognition error event:", event);
+            const speechEvent = event as { error?: string };
+            if (speechEvent.error) {
+              speechErrorRef.current = speechEvent.error;
+            }
+          };
+
+          recognizer.onend = (): void => {
+            if (speechStopResolveRef.current) {
+              speechStopResolveRef.current();
+              speechStopResolveRef.current = null;
+            }
+          };
+
+          recognizer.start();
+          speechRecognitionRef.current = recognizer;
+          speechAvailableRef.current = true;
+          console.log("Browser SpeechRecognition started");
+        } catch (speechStartError) {
+          console.log("Browser SpeechRecognition unavailable, using backend STT only", speechStartError);
+          speechRecognitionRef.current = null;
+          speechAvailableRef.current = false;
         }
       }
+
+      await startRecording();
+    } else if (voiceState === "recording") {
+      const minRecordingMs = 1700;
+      const elapsedMs = Date.now() - recordingStartedAtRef.current;
+      if (elapsedMs < minRecordingMs) {
+        await new Promise<void>((resolve) =>
+          setTimeout(resolve, minRecordingMs - elapsedMs)
+        );
+      }
+
+      const recorder = mediaRecorderRef.current;
+
+      if (recorder && recorder.state !== "inactive") {
+        const stopPromise = new Promise<void>((resolve) => {
+          const previousOnStop = recorder.onstop;
+          recorder.onstop = (event: Event): void => {
+            if (previousOnStop) {
+              previousOnStop.call(recorder, event);
+            }
+            resolve();
+          };
+        });
+
+        stopRecording();
+        await Promise.race([
+          stopPromise,
+          new Promise<void>((resolve) => setTimeout(resolve, 1200)),
+        ]);
+      } else {
+        stopRecording();
+        await new Promise<void>((resolve) => setTimeout(resolve, 500));
+      }
+
+      if (speechRecognitionRef.current) {
+        try {
+          speechRecognitionRef.current.stop();
+        } catch (speechStopError) {
+          console.log("SpeechRecognition stop error:", speechStopError);
+        }
+      }
+
+      if (speechAvailableRef.current) {
+        const speechStopPromise = speechStopPromiseRef.current;
+        if (speechStopPromise) {
+          await Promise.race([
+            speechStopPromise,
+            new Promise<void>((resolve) => setTimeout(resolve, 2200)),
+          ]);
+        } else {
+          await new Promise<void>((resolve) => setTimeout(resolve, 800));
+        }
+
+        const browserTranscript = speechTranscriptRef.current.trim();
+        if (browserTranscript.length > 1) {
+          console.log("Using browser-native STT transcript:", browserTranscript);
+          onTranscribed(browserTranscript, language);
+          speechTranscriptRef.current = "";
+          speechErrorRef.current = null;
+          return;
+        }
+
+        if (speechErrorRef.current === "no-speech") {
+          console.log(
+            "SpeechRecognition returned no-speech; trying backend audio fallback"
+          );
+        }
+      }
+
+      const mimeType = mediaRecorderRef.current?.mimeType || "audio/webm";
+      const blob = new Blob(audioChunksRef.current, { type: mimeType });
+
+      console.log(`Final blob: ${blob.size} bytes, type: ${blob.type}`);
+
+      if (blob.size < 1000) {
+        return;
+      }
+
+      const result = await transcribeRecording(blob, language);
+
+      if (result && result.transcribed_text) {
+        onTranscribed(result.transcribed_text, result.language);
+      }
     }
-  }, [isDisabled, isProcessing, isRecording, startRecording, stopRecording, transcribeRecording, onTranscribed]);
+  }, [
+    audioChunksRef,
+    isDisabled,
+    isProcessing,
+    language,
+    getSpeechRecognitionCtor,
+    mapSpeechLanguage,
+    mediaRecorderRef,
+    onTranscribed,
+    startRecording,
+    stopRecording,
+    transcribeRecording,
+    voiceState,
+  ]);
 
   return (
     <div className="flex flex-col items-center gap-1">
@@ -105,21 +288,23 @@ const VoiceButton: React.FC<VoiceButtonProps> = ({ onTranscribed, isDisabled }) 
               d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
             />
           </svg>
-        ) : voiceState === "recording" ? (
+        ) : isRecording ? (
           <FaStop size={18} />
         ) : (
           <FaMicrophone size={20} />
         )}
       </button>
+
       <span className="text-xs text-gray-500">
         {voiceState === "idle"
-          ? "बोलें"
+          ? "बोलें / બોલો"
           : voiceState === "recording"
-          ? "रोकें"
+          ? "रोकें / અટકાવો"
           : "..."}
       </span>
+
       {error && (
-        <span className="text-xs text-red-500 text-center max-w-[100px] leading-tight">
+        <span className="text-xs text-red-500 text-center max-w-[140px] leading-tight">
           {error}
         </span>
       )}

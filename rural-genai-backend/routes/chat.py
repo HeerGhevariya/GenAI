@@ -5,70 +5,178 @@ LLM call, and persistence.
 """
 
 from fastapi import APIRouter, HTTPException
-
+from fastapi import APIRouter, HTTPException
 from models.schemas import ChatRequest, ChatResponse
+from services.kimi_service import ask_kimi
 from services.language_service import detect_language
 from services.domain_service import detect_domain
 from services.weather_service import get_weather
-from services.kimi_service import ask_kimi
 from database.db import save_message, get_session_history
+import traceback
+import os
 
 router = APIRouter()
 
 
-@router.post("/", response_model=ChatResponse)
+def _normalize_language_code(language: str | None) -> str:
+    if not language:
+        return "auto"
+    code = language.strip().lower()
+    aliases = {
+        "hindi": "hi",
+        "gujarati": "gu",
+        "english": "en",
+    }
+    code = aliases.get(code, code)
+    return code if code in {"auto", "hi", "gu", "en", "hinglish"} else "auto"
+
+
+@router.post("/")
 async def chat(request: ChatRequest):
-    """
-    Process a user chat message end-to-end.
+    print(f"\n🔵 CHAT REQUEST: '{request.message[:60]}'")
+    print(f"   session: {request.session_id}")
+    print(f"   language: {request.language}")
+    print(f"   location: {request.location}")
 
-    1. Detect language (or use the one provided).
-    2. Classify the domain (agriculture / banking / government / general).
-    3. Optionally fetch weather for the user's location.
-    4. Retrieve recent chat history for context.
-    5. Call the Kimi LLM.
-    6. Persist both user and assistant messages.
-    7. Return the structured response.
-    """
     try:
-        # 1 — Language
-        language = request.language
-        if not language or language == "auto":
-            language = detect_language(request.message)
+        detected_language = _normalize_language_code(request.language)
+        if not detected_language or detected_language == "auto":
+            try:
+                detected_language = detect_language(request.message)
+                print(f"🌐 Auto-detected language: {detected_language}")
+            except Exception as e:
+                print(f"⚠️ Language detection failed: {e}, defaulting to 'hi'")
+                detected_language = "hi"
 
-        # 2 — Domain
-        domain = detect_domain(request.message)
+        try:
+            detected_domain = detect_domain(request.message)
+            print(f"📂 Domain: {detected_domain}")
+        except Exception as e:
+            print(f"⚠️ Domain detection failed: {e}, defaulting to 'general'")
+            detected_domain = "general"
 
-        # 3 — Weather (best-effort, never blocks chat)
         weather = None
-        if request.location:
+        if request.location and request.location.strip():
             try:
                 weather = await get_weather(request.location)
-            except Exception:
-                weather = None
+                print(f"🌤️ Weather fetched for {request.location}")
+            except Exception as e:
+                print(f"⚠️ Weather fetch failed (non-fatal): {e}")
 
-        # 4 — History (last 6 messages for LLM context)
-        history = await get_session_history(request.session_id, limit=6)
+        chat_history = []
+        try:
+            chat_history = await get_session_history(
+                request.session_id, limit=6
+            )
+            print(f"📚 History: {len(chat_history)} messages loaded")
+        except Exception as e:
+            print(f"⚠️ History fetch failed (non-fatal): {e}")
 
-        # Persist user message immediately after receiving it
-        await save_message(
-            session_id=request.session_id,
-            role="user",
-            content=request.message,
-            language=language,
-            domain=domain,
-        )
+        try:
+            await save_message(
+                request.session_id,
+                "user",
+                request.message,
+                detected_language,
+                detected_domain
+            )
+        except Exception as e:
+            print(f"⚠️ Save user message failed (non-fatal): {e}")
 
-        # 5 — LLM
-        reply = ask_kimi(
+        reply = await ask_kimi(
             message=request.message,
             session_id=request.session_id,
-            language=language,
-            domain=domain,
+            language=detected_language,
+            domain=detected_domain,
             weather=weather,
-            chat_history=history,
+            chat_history=chat_history
         )
 
-        # 6 — Persist assistant message after generating reply
+        print(f"✅ Final reply: {reply[:80]}...")
+
+        try:
+            await save_message(
+                request.session_id,
+                "assistant",
+                reply,
+                detected_language,
+                detected_domain
+            )
+        except Exception as e:
+            print(f"⚠️ Save assistant message failed (non-fatal): {e}")
+
+        return {
+            "reply": reply,
+            "language": detected_language,
+            "domain": detected_domain,
+            "session_id": request.session_id
+        }
+
+    except Exception as e:
+        print(f"❌ CHAT ENDPOINT CRASHED: {type(e).__name__}: {str(e)}")
+        print(traceback.format_exc())
+        raise HTTPException(
+            status_code=500,
+            detail=f"{type(e).__name__}: {str(e)}"
+        )
+
+
+@router.get("/test-gemini")
+async def test_gemini():
+    """Direct Gemini API test — visit this in browser to verify key works"""
+    import httpx
+    from dotenv import load_dotenv
+    load_dotenv(override=True)
+
+    key = os.getenv("GEMINI_API_KEY", "").strip()
+
+    if not key:
+        return {
+            "status": "❌ FAIL",
+            "problem": "GEMINI_API_KEY not in .env",
+            "fix": "Add GEMINI_API_KEY=AIzaSy... to .env file"
+        }
+
+    headers = {
+        "Authorization": f"Bearer {key}",
+        "Content-Type": "application/json"
+    }
+
+    payload = {
+        "model": "gemini-2.0-flash-exp",
+        "messages": [
+            {"role": "user", "content": "Reply with exactly: Gemini is working!"}
+        ],
+        "max_tokens": 20
+    }
+
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            response = await client.post(
+                "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+                headers=headers,
+                json=payload
+            )
+            if response.status_code == 200:
+                data = response.json()
+                reply = data["choices"][0]["message"]["content"]
+                return {
+                    "status": "✅ SUCCESS",
+                    "gemini_says": reply,
+                    "model": "gemini-2.0-flash-exp",
+                    "message": "Your chatbot should now work!"
+                }
+            else:
+                return {
+                    "status": "❌ FAIL",
+                    "http_code": response.status_code,
+                    "error": response.text
+                }
+    except Exception as e:
+        return {
+            "status": "❌ FAIL",
+            "error": str(e)
+        }
         await save_message(
             session_id=request.session_id,
             role="assistant",
@@ -85,6 +193,18 @@ async def chat(request: ChatRequest):
             session_id=request.session_id,
         )
 
-    except Exception as exc:
-        print(f"⚠️  Chat endpoint error: {exc}")
-        raise HTTPException(status_code=500, detail=f"Internal server error: {exc}")
+    except Exception as e:
+        print(f"❌ CHAT ERROR: {type(e).__name__}: {str(e)}")
+        print(traceback.format_exc())
+
+        error_messages = {
+            "hi": f"माफ करें, त्रुटि आई: {str(e)[:100]}",
+            "gu": f"માફ કરજો, ભૂલ આવી: {str(e)[:100]}",
+            "en": f"Error: {str(e)[:100]}",
+            "hinglish": f"Error aa gayi: {str(e)[:100]}",
+        }
+        requested_lang = getattr(request, "language", "en") or "en"
+        raise HTTPException(
+            status_code=500,
+            detail=error_messages.get(requested_lang, error_messages["en"]),
+        )

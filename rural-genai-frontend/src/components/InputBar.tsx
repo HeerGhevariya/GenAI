@@ -1,15 +1,35 @@
 import React, { useState, useRef, useCallback, useEffect } from "react";
 import { FaPaperPlane } from "react-icons/fa";
 import VoiceButton from "./VoiceButton";
-import type { LanguageCode } from "../types";
+import ImageUploadButton from "./ImageUploadButton";
+import type { DomainType, LanguageCode } from "../types";
 
 interface InputBarProps {
   onSend: (text: string) => void;
   isLoading: boolean;
   onTranscribed: (text: string, language: LanguageCode) => void;
+  sessionId: string;
+  language: LanguageCode;
+  location: string;
+  onImageAnalysis: (
+    reply: string,
+    language: LanguageCode,
+    domain: DomainType,
+    imagePreviewUrl: string
+  ) => void;
+  onImageError: (message: string) => void;
 }
 
-const InputBar: React.FC<InputBarProps> = ({ onSend, isLoading, onTranscribed }) => {
+const InputBar: React.FC<InputBarProps> = ({
+  onSend,
+  isLoading,
+  onTranscribed,
+  sessionId,
+  language,
+  location,
+  onImageAnalysis,
+  onImageError,
+}) => {
   const [inputText, setInputText] = useState<string>("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -45,12 +65,42 @@ const InputBar: React.FC<InputBarProps> = ({ onSend, isLoading, onTranscribed })
     setInputText(e.target.value);
   }, []);
 
+  const handleVoiceTranscribed = useCallback(
+    (text: string, detectedLanguage: LanguageCode): void => {
+      const transcript = text.trim();
+      if (!transcript) {
+        return;
+      }
+
+      setInputText((prev) => (prev.trim() ? `${prev.trim()} ${transcript}` : transcript));
+      onTranscribed(transcript, detectedLanguage);
+
+      if (textareaRef.current) {
+        textareaRef.current.focus();
+      }
+    },
+    [onTranscribed]
+  );
+
   const canSend = inputText.trim().length > 0 && !isLoading;
 
   return (
     <div className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-gray-200 px-3 py-2 pb-[env(safe-area-inset-bottom,8px)]">
       <div className="flex items-end gap-2 max-w-3xl mx-auto">
-        <VoiceButton onTranscribed={onTranscribed} isDisabled={isLoading} />
+        <VoiceButton
+          onTranscribed={handleVoiceTranscribed}
+          isDisabled={isLoading}
+          language={language}
+        />
+
+        <ImageUploadButton
+          sessionId={sessionId}
+          language={language}
+          location={location}
+          onAnalysisComplete={onImageAnalysis}
+          onError={onImageError}
+          isDisabled={isLoading}
+        />
 
         <textarea
           ref={textareaRef}

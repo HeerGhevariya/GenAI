@@ -31,6 +31,14 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, onSpeak, isSpeak
             : "bg-white text-gray-800 border border-gray-200 rounded-tl-sm rounded-tr-2xl rounded-bl-2xl rounded-br-2xl"
         }`}
       >
+        {message.isImageMessage && message.imagePreviewUrl && (
+          <img
+            src={message.imagePreviewUrl}
+            alt="Uploaded"
+            className="w-full max-w-xs rounded-xl mb-2 object-contain max-h-48 bg-white/10"
+          />
+        )}
+
         <p className="text-base leading-relaxed whitespace-pre-wrap break-words select-text">
           {message.content}
         </p>

@@ -1,7 +1,7 @@
 import { useState, useCallback } from "react";
 import { sendMessage as apiSendMessage, clearHistory as apiClearHistory } from "../utils/api";
 import { generateSessionId } from "../utils/helpers";
-import type { Message, LanguageCode, UseChatReturn } from "../types";
+import type { DomainType, Message, LanguageCode, UseChatReturn } from "../types";
 
 export function useChat(): UseChatReturn {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -70,6 +70,53 @@ export function useChat(): UseChatReturn {
     [sessionId, language, location]
   );
 
+  const sendImageAnalysis = useCallback(
+    (
+      reply: string,
+      replyLanguage: LanguageCode,
+      replyDomain: DomainType,
+      imagePreviewUrl: string
+    ): void => {
+      const now = Date.now();
+
+      const userMessage: Message = {
+        id: `msg_${now}_user`,
+        role: "user",
+        content: "📷 तस्वीर भेजी / Image sent",
+        timestamp: new Date().toISOString(),
+        language: replyLanguage,
+        domain: replyDomain,
+        imagePreviewUrl,
+        isImageMessage: true,
+      };
+
+      const assistantMessage: Message = {
+        id: `msg_${now}_assistant`,
+        role: "assistant",
+        content: reply,
+        timestamp: new Date().toISOString(),
+        language: replyLanguage,
+        domain: replyDomain,
+        isImageMessage: false,
+      };
+
+      setMessages((prev) => [...prev, userMessage, assistantMessage]);
+    },
+    []
+  );
+
+  const addErrorMessage = useCallback((message: string): void => {
+    const errorMessage: Message = {
+      id: `err_${Date.now()}`,
+      role: "error",
+      content: message,
+      timestamp: new Date().toISOString(),
+      language: null,
+      domain: null,
+    };
+    setMessages((prev) => [...prev, errorMessage]);
+  }, []);
+
   const goBack = useCallback((): void => {
     if (isLoading) {
       return;
@@ -117,6 +164,8 @@ export function useChat(): UseChatReturn {
     location,
     error,
     sendMessage,
+    sendImageAnalysis,
+    addErrorMessage,
     goBack,
     clearChat,
     setLanguage,
