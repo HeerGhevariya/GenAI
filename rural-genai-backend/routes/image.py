@@ -1,11 +1,14 @@
+import httpx
+import traceback
+
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
-import traceback
 
 from database.db import save_message
 from services.domain_service import detect_domain
 from services.image_service import analyze_image
 from services.language_service import detect_language
+from services.nvidia_service import NVIDIA_API_KEY, NVIDIA_MODEL
 
 router = APIRouter()
 
@@ -102,44 +105,41 @@ async def test_image_route():
     return {
         "status": "ok",
         "message": "Image route is reachable",
-        "model": "google/gemini-2.0-flash-exp:free",
+        "model": NVIDIA_MODEL,
     }
 
 
 @router.get("/test-auth")
 async def test_auth():
-    """Test if Gemini API key is working correctly"""
-    import httpx
-    from dotenv import load_dotenv
-    import os
-
-    load_dotenv(override=True)
-    api_key = os.getenv("GEMINI_API_KEY", "").strip()
-
-    if not api_key:
+    """Test if NVIDIA API key is working correctly"""
+    if not NVIDIA_API_KEY:
         return {
             "status": "error",
-            "message": "GEMINI_API_KEY not found in .env file",
-            "fix": "Add GEMINI_API_KEY=your_key to your .env file"
+            "message": "NVIDIA_API_KEY not found in .env file",
+            "fix": "Add NVIDIA_API_KEY=nvapi-... to your .env file"
         }
 
     headers = {
-        "Authorization": f"Bearer {api_key}",
+        "Authorization": f"Bearer {NVIDIA_API_KEY}",
         "Content-Type": "application/json"
     }
 
     payload = {
-        "model": "gemini-2.0-flash-exp",
+        "model": NVIDIA_MODEL,
         "messages": [
             {"role": "user", "content": "Say hello in one word"}
         ],
-        "max_tokens": 10
+        "max_tokens": 10,
+        "temperature": 0,
+        "top_p": 1,
+        "stream": False,
+        "chat_template_kwargs": {"thinking": True},
     }
 
     try:
         async with httpx.AsyncClient(timeout=30.0) as client:
             response = await client.post(
-                "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+                "https://integrate.api.nvidia.com/v1/chat/completions",
                 headers=headers,
                 json=payload
             )
@@ -148,8 +148,8 @@ async def test_auth():
                 reply = data["choices"][0]["message"]["content"]
                 return {
                     "status": "✅ success",
-                    "message": "Gemini API key is working perfectly",
-                    "model": "gemini-2.0-flash-exp",
+                    "message": "NVIDIA API key is working perfectly",
+                    "model": NVIDIA_MODEL,
                     "test_reply": reply
                 }
             else:
@@ -157,7 +157,7 @@ async def test_auth():
                     "status": "❌ error",
                     "http_status": response.status_code,
                     "error": response.text,
-                    "key_preview": f"{api_key[:15]}..."
+                    "key_preview": f"{NVIDIA_API_KEY[:15]}..."
                 }
     except Exception as e:
         print(f"❌ IMAGE TEST-AUTH ERROR: {type(e).__name__}: {str(e)}")
@@ -165,5 +165,47 @@ async def test_auth():
         return {
             "status": "❌ error",
             "message": str(e),
-            "key_preview": f"{api_key[:15]}..." if api_key else ""
+            "key_preview": f"{NVIDIA_API_KEY[:15]}..." if NVIDIA_API_KEY else ""
+        }
+
+
+@router.get("/test-nvidia")
+async def test_nvidia_image_route():
+    """Quick NVIDIA endpoint ping for image flow diagnostics."""
+    if not NVIDIA_API_KEY:
+        return {
+            "status": "error",
+            "message": "NVIDIA_API_KEY missing",
+        }
+
+    headers = {
+        "Authorization": f"Bearer {NVIDIA_API_KEY}",
+        "Content-Type": "application/json",
+    }
+    payload = {
+        "model": NVIDIA_MODEL,
+        "messages": [{"role": "user", "content": "Reply with exactly: image route ok"}],
+        "max_tokens": 16,
+        "temperature": 0,
+        "top_p": 1,
+        "stream": False,
+    }
+
+    try:
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            response = await client.post(
+                "https://integrate.api.nvidia.com/v1/chat/completions",
+                headers=headers,
+                json=payload,
+            )
+        return {
+            "status": "ok" if response.status_code == 200 else "error",
+            "http_status": response.status_code,
+            "model": NVIDIA_MODEL,
+        }
+    except Exception as e:
+        return {
+            "status": "error",
+            "message": str(e),
+            "model": NVIDIA_MODEL,
         }

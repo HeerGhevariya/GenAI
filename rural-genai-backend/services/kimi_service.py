@@ -1,29 +1,13 @@
-from openai import AsyncOpenAI
 from dotenv import load_dotenv
-import os
 import re
 import traceback
 
 from typing import Optional
 
 from services.domain_service import get_domain_system_prompt
+from services.nvidia_service import NVIDIA_API_KEY, nvidia_chat_completion
 
 load_dotenv(override=True)
-
-NVIDIA_API_KEY = os.getenv("NVIDIA_API_KEY", "").strip()
-NVIDIA_BASE_URL = os.getenv("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1").strip()
-MODEL_NAME = os.getenv("NVIDIA_MODEL", "nvidia/nemotron-3-super-120b-a12b").strip() or "nvidia/nemotron-3-super-120b-a12b"
-
-if not NVIDIA_API_KEY:
-    print("CRITICAL: NVIDIA_API_KEY not found in .env file")
-else:
-    print(f"NVIDIA API key loaded: {NVIDIA_API_KEY[:12]}...")
-    print(f"NVIDIA model: {MODEL_NAME}")
-
-client = AsyncOpenAI(
-    api_key=NVIDIA_API_KEY,
-    base_url=NVIDIA_BASE_URL,
-)
 
 _ERROR_MESSAGES = {
     "hi": "माफ़ कीजिए, अभी कुछ तकनीकी समस्या है। कृपया थोड़ी देर बाद कोशिश करें।",
@@ -123,8 +107,7 @@ async def _rewrite_to_language_script(text: str, language_code: str) -> str:
         "hinglish": "Output only Hinglish in Latin script.",
     }.get(language_code, "")
 
-    response = await client.chat.completions.create(
-        model=MODEL_NAME,
+    response = await nvidia_chat_completion(
         messages=[
             {
                 "role": "system",
@@ -144,6 +127,7 @@ async def _rewrite_to_language_script(text: str, language_code: str) -> str:
         top_p=0.9,
         max_tokens=1024,
         timeout=45.0,
+        include_thinking=False,
     )
     rewritten = response.choices[0].message.content
     return rewritten.strip() if rewritten else text
@@ -179,17 +163,15 @@ async def ask_kimi(
         messages.extend(formatted_history[-6:])
         messages.append({"role": "user", "content": message})
 
-        response = await client.chat.completions.create(
-            model=MODEL_NAME,
+        response = await nvidia_chat_completion(
             messages=messages,
             temperature=1,
-            top_p=0.95,
-            max_tokens=2048,
+            top_p=1,
+            max_tokens=16384,
+            timeout=60.0,
             extra_body={
-                "chat_template_kwargs": {"enable_thinking": True},
                 "reasoning_budget": 2048,
             },
-            timeout=60.0,
         )
 
         reply = response.choices[0].message.content

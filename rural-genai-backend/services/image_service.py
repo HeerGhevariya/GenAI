@@ -1,74 +1,13 @@
 import base64
-import os
 import asyncio
 import traceback
-import httpx
 from PIL import Image
 import io
 from dotenv import load_dotenv
 
+from services.nvidia_service import nvidia_chat_completion
+
 load_dotenv(override=True)
-
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
-MODEL_NAME = "gemini-2.0-flash-exp"
-
-if not GEMINI_API_KEY:
-    print("❌ CRITICAL: GEMINI_API_KEY not found in .env file!")
-else:
-    print(f"✅ Gemini API Key loaded: {GEMINI_API_KEY[:15]}...")
-
-
-async def call_openrouter(messages: list, max_tokens: int = 500) -> str:
-    """
-    Calls OpenRouter API directly using httpx.
-    This bypasses any OpenAI client authentication issues.
-    """
-    headers = {
-        "Authorization": f"Bearer {GEMINI_API_KEY}",
-        "Content-Type": "application/json",
-        "HTTP-Referer": "http://localhost:3000",
-        "X-Title": "Rural GenAI Assistant"
-    }
-
-    payload = {
-        "model": MODEL_NAME,
-        "messages": messages,
-        "max_tokens": max_tokens
-    }
-
-    print(f"🚀 Calling OpenRouter with model: {MODEL_NAME}")
-    print(f"🔑 Using key: {GEMINI_API_KEY[:15]}...")
-
-    try:
-        async with httpx.AsyncClient(timeout=90.0) as client:
-            response = await client.post(
-                f"{GEMINI_BASE_URL}chat/completions",
-                headers=headers,
-                json=payload
-            )
-
-            print(f"📡 OpenRouter response status: {response.status_code}")
-
-            if response.status_code == 401:
-                raise Exception(
-                    f"Invalid API key. Please check GEMINI_API_KEY in your .env file. "
-                    f"Key used: {GEMINI_API_KEY[:15]}..."
-                )
-
-            if response.status_code == 429:
-                raise Exception("Rate limit exceeded. Please wait a moment and try again.")
-
-            if response.status_code != 200:
-                error_body = response.text
-                raise Exception(f"OpenRouter error {response.status_code}: {error_body}")
-
-            data = response.json()
-            return data["choices"][0]["message"]["content"]
-    except Exception as e:
-        print(f"❌ IMAGE SERVICE ERROR: {type(e).__name__}: {str(e)}")
-        print(traceback.format_exc())
-        raise
 
 
 def encode_image_to_base64(image_bytes: bytes, content_type: str) -> str:
@@ -200,8 +139,15 @@ async def analyze_image(
     ]
 
     try:
-        result = await call_openrouter(messages, max_tokens=500)
-        return result
+        response = await nvidia_chat_completion(
+            messages=messages,
+            max_tokens=16384,
+            temperature=1,
+            top_p=1.0,
+            timeout=90.0,
+        )
+        content = response.choices[0].message.content
+        return content.strip() if content else "Image analyzed, but no response content returned."
     except Exception as e:
         print(f"❌ IMAGE ANALYZE ERROR: {type(e).__name__}: {str(e)}")
         print(traceback.format_exc())

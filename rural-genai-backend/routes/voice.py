@@ -5,7 +5,11 @@ import subprocess
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 
+from database.db import get_session_history, save_message
+from services.domain_service import detect_domain
+from services.kimi_service import ask_kimi
 from services.language_service import detect_language
+from services.weather_service import get_weather
 from services.voice_service import generate_speech, get_ffmpeg_command, transcribe_audio
 
 router = APIRouter()
@@ -136,6 +140,77 @@ async def transcribe(file: UploadFile = File(...), language: str = Form(default=
             status_code=500,
             detail=error_messages.get(language, error_messages["en"]),
         )
+
+
+@router.post("/transcribe-and-chat")
+async def transcribe_and_chat(
+    file: UploadFile = File(...),
+    language: str = Form(default="auto"),
+    session_id: str = Form(default=""),
+    location: str = Form(default=""),
+):
+    """Transcribe audio and generate an AI reply through the same chat pipeline."""
+    transcribe_result = await transcribe(file=file, language=language)
+
+    transcribed_text = transcribe_result.get("transcribed_text", "").strip()
+    detected_lang = transcribe_result.get("language", "hi")
+    if not transcribed_text:
+        raise HTTPException(status_code=422, detail="No speech detected in audio.")
+
+    detected_domain = detect_domain(transcribed_text)
+
+    weather = None
+    if location.strip():
+        try:
+            weather = await get_weather(location)
+        except Exception as weather_err:
+            print(f"⚠️ Voice weather fetch failed (non-fatal): {weather_err}")
+
+    resolved_session_id = session_id.strip() or "voice-session"
+    chat_history = []
+    try:
+        chat_history = await get_session_history(resolved_session_id, limit=6)
+    except Exception as history_err:
+        print(f"⚠️ Voice history fetch failed (non-fatal): {history_err}")
+
+    try:
+        await save_message(
+            resolved_session_id,
+            "user",
+            transcribed_text,
+            detected_lang,
+            detected_domain,
+        )
+    except Exception as save_err:
+        print(f"⚠️ Voice user save failed (non-fatal): {save_err}")
+
+    reply = await ask_kimi(
+        message=transcribed_text,
+        session_id=resolved_session_id,
+        language=detected_lang,
+        domain=detected_domain,
+        weather=weather,
+        chat_history=chat_history,
+    )
+
+    try:
+        await save_message(
+            resolved_session_id,
+            "assistant",
+            reply,
+            detected_lang,
+            detected_domain,
+        )
+    except Exception as save_err:
+        print(f"⚠️ Voice assistant save failed (non-fatal): {save_err}")
+
+    return {
+        "transcribed_text": transcribed_text,
+        "language": detected_lang,
+        "domain": detected_domain,
+        "reply": reply,
+        "session_id": resolved_session_id,
+    }
 
 
 @router.post("/speak")

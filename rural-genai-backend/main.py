@@ -2,10 +2,10 @@ from dotenv import load_dotenv
 load_dotenv(override=True)
 
 import os
-_key = os.getenv("GEMINI_API_KEY", "")
+_key = os.getenv("NVIDIA_API_KEY", "")
 print(f"\n{'='*60}")
 print(f"🚀 Gramin Sahayak Backend Starting...")
-print(f"🔑 GEMINI_API_KEY: {'✅ ' + _key[:15] + '...' if _key else '❌ NOT FOUND'}")
+print(f"🔑 NVIDIA_API_KEY: {'✅ ' + _key[:15] + '...' if _key else '❌ NOT FOUND'}")
 print(f"🍃 MongoDB: {os.getenv('DATABASE_URL', 'mongodb://localhost:27017/')}")
 print(f"🌤️  Weather: {'✅ Set' if os.getenv('OPENWEATHER_API_KEY') else '⚠️ Not set'}")
 print(f"{'='*60}\n")
@@ -82,7 +82,7 @@ async def health_check():
 
 def _print_routes(application: FastAPI) -> None:
     """Print all registered routes at startup for quick reference."""
-    print("\n🚀 Rural GenAI Backend running — Gemini 2.0 Flash")
+    print("\n🚀 Rural GenAI Backend running — NVIDIA Chat API")
     print("=" * 52)
     for route in application.routes:
         methods = getattr(route, "methods", None)

@@ -5,15 +5,17 @@ LLM call, and persistence.
 """
 
 from fastapi import APIRouter, HTTPException
-from fastapi import APIRouter, HTTPException
-from models.schemas import ChatRequest, ChatResponse
+import traceback
+
+import httpx
+
+from models.schemas import ChatRequest
+from services.nvidia_service import NVIDIA_API_KEY, NVIDIA_MODEL
 from services.kimi_service import ask_kimi
 from services.language_service import detect_language
 from services.domain_service import detect_domain
 from services.weather_service import get_weather
 from database.db import save_message, get_session_history
-import traceback
-import os
 
 router = APIRouter()
 
@@ -121,90 +123,53 @@ async def chat(request: ChatRequest):
         )
 
 
-@router.get("/test-gemini")
-async def test_gemini():
-    """Direct Gemini API test — visit this in browser to verify key works"""
-    import httpx
-    from dotenv import load_dotenv
-    load_dotenv(override=True)
-
-    key = os.getenv("GEMINI_API_KEY", "").strip()
-
-    if not key:
+@router.get("/test-nvidia")
+async def test_nvidia():
+    """Direct NVIDIA API test to verify auth and basic completion flow."""
+    if not NVIDIA_API_KEY:
         return {
-            "status": "❌ FAIL",
-            "problem": "GEMINI_API_KEY not in .env",
-            "fix": "Add GEMINI_API_KEY=AIzaSy... to .env file"
+            "status": "error",
+            "problem": "NVIDIA_API_KEY not in .env",
+            "fix": "Add NVIDIA_API_KEY=nvapi-... to .env file",
         }
 
     headers = {
-        "Authorization": f"Bearer {key}",
-        "Content-Type": "application/json"
+        "Authorization": f"Bearer {NVIDIA_API_KEY}",
+        "Content-Type": "application/json",
     }
-
     payload = {
-        "model": "gemini-2.0-flash-exp",
-        "messages": [
-            {"role": "user", "content": "Reply with exactly: Gemini is working!"}
-        ],
-        "max_tokens": 20
+        "model": NVIDIA_MODEL,
+        "messages": [{"role": "user", "content": "Reply with exactly: NVIDIA is working"}],
+        "max_tokens": 32,
+        "temperature": 0,
+        "top_p": 1,
+        "stream": False,
+        "chat_template_kwargs": {"thinking": True},
     }
 
     try:
         async with httpx.AsyncClient(timeout=30.0) as client:
             response = await client.post(
-                "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+                "https://integrate.api.nvidia.com/v1/chat/completions",
                 headers=headers,
-                json=payload
+                json=payload,
             )
-            if response.status_code == 200:
-                data = response.json()
-                reply = data["choices"][0]["message"]["content"]
-                return {
-                    "status": "✅ SUCCESS",
-                    "gemini_says": reply,
-                    "model": "gemini-2.0-flash-exp",
-                    "message": "Your chatbot should now work!"
-                }
-            else:
-                return {
-                    "status": "❌ FAIL",
-                    "http_code": response.status_code,
-                    "error": response.text
-                }
+        if response.status_code != 200:
+            return {
+                "status": "error",
+                "http_code": response.status_code,
+                "error": response.text,
+            }
+
+        data = response.json()
+        reply = (data.get("choices") or [{}])[0].get("message", {}).get("content", "")
+        return {
+            "status": "ok",
+            "model": NVIDIA_MODEL,
+            "reply": reply,
+        }
     except Exception as e:
         return {
-            "status": "❌ FAIL",
-            "error": str(e)
+            "status": "error",
+            "error": str(e),
         }
-        await save_message(
-            session_id=request.session_id,
-            role="assistant",
-            content=reply,
-            language=language,
-            domain=domain,
-        )
-
-        # 7 — Respond
-        return ChatResponse(
-            reply=reply,
-            language=language,
-            domain=domain,
-            session_id=request.session_id,
-        )
-
-    except Exception as e:
-        print(f"❌ CHAT ERROR: {type(e).__name__}: {str(e)}")
-        print(traceback.format_exc())
-
-        error_messages = {
-            "hi": f"माफ करें, त्रुटि आई: {str(e)[:100]}",
-            "gu": f"માફ કરજો, ભૂલ આવી: {str(e)[:100]}",
-            "en": f"Error: {str(e)[:100]}",
-            "hinglish": f"Error aa gayi: {str(e)[:100]}",
-        }
-        requested_lang = getattr(request, "language", "en") or "en"
-        raise HTTPException(
-            status_code=500,
-            detail=error_messages.get(requested_lang, error_messages["en"]),
-        )
