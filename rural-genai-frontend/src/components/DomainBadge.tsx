@@ -1,29 +1,37 @@
 import React from "react";
-import { DOMAINS } from "../config";
+import { cn } from "../utils/cn";
 import type { DomainType } from "../types";
 
 interface DomainBadgeProps {
   domain: DomainType | null;
 }
 
-const colorClasses: Record<string, string> = {
-  green: "bg-green-100 text-green-800",
-  blue: "bg-blue-100 text-blue-800",
-  orange: "bg-orange-100 text-orange-800",
-  gray: "bg-gray-100 text-gray-600",
+const config = {
+  agriculture: {
+    class: "domain-badge-agri",
+    label: "🌾 Krishi"
+  },
+  banking: {
+    class: "domain-badge-bank",
+    label: "🏦 Banking"
+  },
+  government: {
+    class: "domain-badge-govt",
+    label: "📋 Yojana"
+  }
 };
 
 const DomainBadge: React.FC<DomainBadgeProps> = ({ domain }) => {
-  if (!domain || domain === "general") return null;
+  if (!domain || domain === "general") {
+    return null;
+  }
 
-  const domainData = DOMAINS[domain];
-  const classes = colorClasses[domainData.color] || colorClasses.gray;
+  const item = config[domain as keyof typeof config];
+  if (!item) {
+    return null;
+  }
 
-  return (
-    <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full font-medium ${classes}`}>
-      {domainData.icon} {domainData.label}
-    </span>
-  );
+  return <span className={cn(item.class)}>{item.label}</span>;
 };
 
-export default DomainBadge;
+export default React.memo(DomainBadge);

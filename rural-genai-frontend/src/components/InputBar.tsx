@@ -1,8 +1,18 @@
-import React, { useState, useRef, useCallback, useEffect } from "react";
+import React, {
+  useState,
+  useRef,
+  useCallback,
+  useEffect,
+  Suspense
+} from "react";
+import { motion } from "framer-motion";
+import { useDebounce } from "react-use";
 import { FaPaperPlane } from "react-icons/fa";
 import VoiceButton from "./VoiceButton";
-import ImageUploadButton from "./ImageUploadButton";
+import { cn } from "../utils/cn";
 import type { DomainType, LanguageCode } from "../types";
+
+const ImageUploadButton = React.lazy(() => import("./ImageUploadButton"));
 
 interface InputBarProps {
   onSend: (text: string) => void;
@@ -28,15 +38,24 @@ const InputBar: React.FC<InputBarProps> = ({
   language,
   location,
   onImageAnalysis,
-  onImageError,
+  onImageError
 }) => {
   const [inputText, setInputText] = useState<string>("");
+  const [debouncedInput, setDebouncedInput] = useState<string>("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  useDebounce(
+    () => {
+      setDebouncedInput(inputText);
+    },
+    100,
+    [inputText]
+  );
 
   useEffect(() => {
     if (textareaRef.current) {
       textareaRef.current.style.height = "auto";
-      textareaRef.current.style.height = Math.min(textareaRef.current.scrollHeight, 96) + "px";
+      textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 120)}px`;
     }
   }, [inputText]);
 
@@ -82,49 +101,76 @@ const InputBar: React.FC<InputBarProps> = ({
     [onTranscribed]
   );
 
-  const canSend = inputText.trim().length > 0 && !isLoading;
-
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-gray-200 px-3 py-2 pb-[env(safe-area-inset-bottom,8px)]">
-      <div className="flex items-end gap-2 max-w-3xl mx-auto">
+    <div
+      className={cn(
+        "bg-white border-t border-green-50",
+        "px-3 py-2 safe-bottom",
+        "shadow-[0_-4px_16px_rgba(0,0,0,0.06)]"
+      )}
+    >
+      <div className="flex items-end gap-2">
         <VoiceButton
           onTranscribed={handleVoiceTranscribed}
           isDisabled={isLoading}
           language={language}
         />
 
-        <ImageUploadButton
-          sessionId={sessionId}
-          language={language}
-          location={location}
-          onAnalysisComplete={onImageAnalysis}
-          onError={onImageError}
-          isDisabled={isLoading}
-        />
+        <Suspense fallback={<div className="w-12 h-12" />}>
+          <ImageUploadButton
+            sessionId={sessionId}
+            language={language}
+            location={location}
+            onAnalysisComplete={onImageAnalysis}
+            onError={onImageError}
+            isDisabled={isLoading}
+          />
+        </Suspense>
 
-        <textarea
-          ref={textareaRef}
-          value={inputText}
-          onChange={handleChange}
-          onKeyDown={handleKeyDown}
-          placeholder="यहाँ टाइप करें... Type here..."
-          rows={1}
-          className="flex-1 resize-none rounded-2xl border border-gray-300 px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-primary-light focus:border-transparent bg-gray-50"
-          style={{ fontSize: "16px", maxHeight: "96px" }}
-        />
+        <div className="flex-1 relative">
+          <textarea
+            ref={textareaRef}
+            value={inputText}
+            onChange={handleChange}
+            onKeyDown={handleKeyDown}
+            placeholder="यहाँ टाइप करें... Type here..."
+            rows={1}
+            className={cn(
+              "w-full resize-none bg-primary-50",
+              "border-[1.5px] border-primary-100",
+              "rounded-xl px-4 py-3 pr-2",
+              "text-sm text-gray-800 placeholder:text-gray-400",
+              "leading-relaxed",
+              "input-focus",
+              "transition-all duration-200"
+            )}
+            style={{ minHeight: "48px", maxHeight: "120px", fontSize: "16px" }}
+          />
+        </div>
 
-        <button
+        <motion.button
+          whileTap={{ scale: 0.88 }}
           onClick={handleSend}
-          disabled={!canSend}
-          className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 transition-all ${
-            canSend
-              ? "bg-primary-dark text-white hover:bg-primary-medium active:scale-95"
-              : "bg-gray-200 text-gray-400 cursor-not-allowed"
-          }`}
-          aria-label="Send message"
+          disabled={!debouncedInput.trim() || isLoading}
+          className={cn(
+            "w-12 h-12 rounded-full flex items-center justify-center",
+            "flex-shrink-0 transition-all duration-300",
+            debouncedInput.trim() && !isLoading
+              ? "btn-primary"
+              : "bg-gray-100 text-gray-400 cursor-not-allowed"
+          )}
+          aria-label="Send / भेजें"
         >
-          <FaPaperPlane size={16} />
-        </button>
+          {isLoading ? (
+            <motion.div
+              animate={{ rotate: 360 }}
+              transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+              className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full"
+            />
+          ) : (
+            <FaPaperPlane className="text-sm ml-0.5" />
+          )}
+        </motion.button>
       </div>
     </div>
   );

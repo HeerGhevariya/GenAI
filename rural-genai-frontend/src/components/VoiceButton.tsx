@@ -1,5 +1,6 @@
 import React, { useCallback, useRef } from "react";
 import { FaMicrophone, FaStop } from "react-icons/fa";
+import { motion } from "framer-motion";
 import useVoice from "../hooks/useVoice";
 import type { LanguageCode } from "../types";
 
@@ -43,7 +44,7 @@ interface VoiceButtonProps {
 const VoiceButton: React.FC<VoiceButtonProps> = ({
   onTranscribed,
   isDisabled,
-  language,
+  language
 }) => {
   const recordingStartedAtRef = useRef<number>(0);
   const speechRecognitionRef = useRef<SpeechRecognitionLike | null>(null);
@@ -59,10 +60,9 @@ const VoiceButton: React.FC<VoiceButtonProps> = ({
     startRecording,
     stopRecording,
     transcribeRecording,
-    error,
     mediaRecorderRef,
     audioChunksRef,
-    voiceState,
+    voiceState
   } = useVoice();
 
   const mapSpeechLanguage = useCallback((lang: LanguageCode): string => {
@@ -126,7 +126,6 @@ const VoiceButton: React.FC<VoiceButtonProps> = ({
           };
 
           recognizer.onerror = (event: Event): void => {
-            console.log("SpeechRecognition error event:", event);
             const speechEvent = event as { error?: string };
             if (speechEvent.error) {
               speechErrorRef.current = speechEvent.error;
@@ -143,9 +142,7 @@ const VoiceButton: React.FC<VoiceButtonProps> = ({
           recognizer.start();
           speechRecognitionRef.current = recognizer;
           speechAvailableRef.current = true;
-          console.log("Browser SpeechRecognition started");
-        } catch (speechStartError) {
-          console.log("Browser SpeechRecognition unavailable, using backend STT only", speechStartError);
+        } catch {
           speechRecognitionRef.current = null;
           speechAvailableRef.current = false;
         }
@@ -156,9 +153,7 @@ const VoiceButton: React.FC<VoiceButtonProps> = ({
       const minRecordingMs = 1700;
       const elapsedMs = Date.now() - recordingStartedAtRef.current;
       if (elapsedMs < minRecordingMs) {
-        await new Promise<void>((resolve) =>
-          setTimeout(resolve, minRecordingMs - elapsedMs)
-        );
+        await new Promise<void>((resolve) => setTimeout(resolve, minRecordingMs - elapsedMs));
       }
 
       const recorder = mediaRecorderRef.current;
@@ -177,7 +172,7 @@ const VoiceButton: React.FC<VoiceButtonProps> = ({
         stopRecording();
         await Promise.race([
           stopPromise,
-          new Promise<void>((resolve) => setTimeout(resolve, 1200)),
+          new Promise<void>((resolve) => setTimeout(resolve, 1200))
         ]);
       } else {
         stopRecording();
@@ -187,8 +182,8 @@ const VoiceButton: React.FC<VoiceButtonProps> = ({
       if (speechRecognitionRef.current) {
         try {
           speechRecognitionRef.current.stop();
-        } catch (speechStopError) {
-          console.log("SpeechRecognition stop error:", speechStopError);
+        } catch {
+          // Ignore native speech API stop failures.
         }
       }
 
@@ -197,7 +192,7 @@ const VoiceButton: React.FC<VoiceButtonProps> = ({
         if (speechStopPromise) {
           await Promise.race([
             speechStopPromise,
-            new Promise<void>((resolve) => setTimeout(resolve, 2200)),
+            new Promise<void>((resolve) => setTimeout(resolve, 2200))
           ]);
         } else {
           await new Promise<void>((resolve) => setTimeout(resolve, 800));
@@ -205,24 +200,15 @@ const VoiceButton: React.FC<VoiceButtonProps> = ({
 
         const browserTranscript = speechTranscriptRef.current.trim();
         if (browserTranscript.length > 1) {
-          console.log("Using browser-native STT transcript:", browserTranscript);
           onTranscribed(browserTranscript, language);
           speechTranscriptRef.current = "";
           speechErrorRef.current = null;
           return;
         }
-
-        if (speechErrorRef.current === "no-speech") {
-          console.log(
-            "SpeechRecognition returned no-speech; trying backend audio fallback"
-          );
-        }
       }
 
       const mimeType = mediaRecorderRef.current?.mimeType || "audio/webm";
       const blob = new Blob(audioChunksRef.current, { type: mimeType });
-
-      console.log(`Final blob: ${blob.size} bytes, type: ${blob.type}`);
 
       if (blob.size < 1000) {
         return;
@@ -236,79 +222,71 @@ const VoiceButton: React.FC<VoiceButtonProps> = ({
     }
   }, [
     audioChunksRef,
+    getSpeechRecognitionCtor,
     isDisabled,
     isProcessing,
     language,
-    getSpeechRecognitionCtor,
     mapSpeechLanguage,
     mediaRecorderRef,
     onTranscribed,
     startRecording,
     stopRecording,
     transcribeRecording,
-    voiceState,
+    voiceState
   ]);
 
+  if (voiceState === "recording") {
+    return (
+      <motion.button whileTap={{ scale: 0.92 }} onClick={() => void handleClick()} className="flex flex-col items-center gap-0.5 relative">
+        {[1, 2].map((i) => (
+          <motion.div
+            key={i}
+            className="absolute rounded-full border-2 border-red-400"
+            style={{ width: 48 + i * 16, height: 48 + i * 16 }}
+            animate={{ scale: [1, 1.3], opacity: [0.6, 0] }}
+            transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.3, ease: "easeOut" }}
+          />
+        ))}
+        <div
+          className="w-12 h-12 rounded-full bg-red-50 border-2 border-red-400 flex items-center justify-center relative z-10"
+          style={{ boxShadow: "0 0 0 4px rgba(239,68,68,0.12)" }}
+        >
+          <FaStop className="text-red-500 text-base" />
+        </div>
+        <span className="text-2xs text-red-500 font-medium">रोकें</span>
+      </motion.button>
+    );
+  }
+
+  if (voiceState === "processing") {
+    return (
+      <div className="flex flex-col items-center gap-0.5">
+        <div className="w-12 h-12 rounded-full bg-gold-50 border-2 border-gold-200 flex items-center justify-center">
+          <motion.div
+            animate={{ rotate: 360 }}
+            transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+            className="w-5 h-5 border-2 border-gold-200 border-t-gold-500 rounded-full"
+          />
+        </div>
+        <span className="text-2xs text-gold-500 font-medium">...</span>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex flex-col items-center gap-1">
-      <button
-        onClick={handleClick}
-        disabled={isDisabled || isProcessing}
-        className={`relative w-14 h-14 rounded-full flex items-center justify-center transition-all ${
-          voiceState === "idle"
-            ? "bg-primary-pale text-primary-dark hover:bg-primary-light hover:text-white active:scale-95"
-            : voiceState === "recording"
-            ? "bg-red-500 text-white"
-            : "bg-gray-300 text-gray-500 cursor-not-allowed"
-        }`}
-        aria-label={
-          voiceState === "idle"
-            ? "Start recording"
-            : voiceState === "recording"
-            ? "Stop recording"
-            : "Processing"
-        }
-      >
-        {voiceState === "recording" && (
-          <span className="absolute inset-0 rounded-full border-2 border-red-400 animate-pulse-ring" />
-        )}
-        {voiceState === "processing" ? (
-          <svg className="animate-spin w-5 h-5" viewBox="0 0 24 24" fill="none">
-            <circle
-              className="opacity-25"
-              cx="12"
-              cy="12"
-              r="10"
-              stroke="currentColor"
-              strokeWidth="4"
-            />
-            <path
-              className="opacity-75"
-              fill="currentColor"
-              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-            />
-          </svg>
-        ) : isRecording ? (
-          <FaStop size={18} />
-        ) : (
-          <FaMicrophone size={20} />
-        )}
-      </button>
-
-      <span className="text-xs text-gray-500">
-        {voiceState === "idle"
-          ? "बोलें / બોલો"
-          : voiceState === "recording"
-          ? "रोकें / અટકાવો"
-          : "..."}
-      </span>
-
-      {error && (
-        <span className="text-xs text-red-500 text-center max-w-[140px] leading-tight">
-          {error}
-        </span>
-      )}
-    </div>
+    <motion.button
+      whileHover={{ scale: 1.05 }}
+      whileTap={{ scale: 0.92 }}
+      onClick={() => void handleClick()}
+      disabled={isDisabled || isProcessing}
+      className="flex flex-col items-center gap-0.5"
+      aria-label="Voice input / आवाज"
+    >
+      <div className="w-12 h-12 rounded-full bg-primary-50 border-2 border-primary-200 flex items-center justify-center transition-all duration-200">
+        <FaMicrophone className="text-primary-600 text-lg" />
+      </div>
+      <span className="text-2xs text-primary-600 font-medium">बोलें</span>
+    </motion.button>
   );
 };
 

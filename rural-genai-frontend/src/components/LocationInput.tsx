@@ -6,24 +6,22 @@ interface LocationInputProps {
 }
 
 const LocationInput: React.FC<LocationInputProps> = ({ location, onChange }) => {
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
-    onChange(e.target.value);
-  };
-
   return (
-    <div>
-      <input
-        type="text"
-        value={location}
-        onChange={handleChange}
-        placeholder="📍 अपना जिला / Your district (e.g. Valsad)"
-        className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-primary-light focus:border-transparent bg-white"
-        style={{ fontSize: "16px" }}
-      />
-      {location.trim() === "" && (
-        <p className="text-xs text-gray-400 mt-1 ml-1">
-          मौसम की जानकारी के लिए / For weather-based advice
-        </p>
+    <div className="px-4 pb-3 bg-white">
+      <div className="relative">
+        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm">📍</span>
+        <input
+          type="text"
+          value={location}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="अपना जिला / Your district (e.g. Valsad)"
+          className="w-full bg-primary-50 border-[1.5px] border-primary-100
+                     rounded-xl pl-9 pr-4 py-2.5 text-sm text-gray-700
+                     placeholder:text-gray-400 input-focus"
+        />
+      </div>
+      {!location.trim() && (
+        <p className="text-xs text-gray-400 mt-1 pl-1">मौसम की जानकारी के लिए / For weather-based advice</p>
       )}
     </div>
   );

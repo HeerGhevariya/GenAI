@@ -1,26 +1,41 @@
 import React from "react";
+import { motion } from "framer-motion";
 
-const TypingIndicator: React.FC = () => {
-  return (
-    <div className="flex justify-start my-2">
-      <div className="bg-white border border-gray-200 rounded-tl-sm rounded-tr-2xl rounded-bl-2xl rounded-br-2xl px-5 py-3 shadow-sm">
-        <div className="flex items-center gap-1.5">
-          <span
-            className="w-2.5 h-2.5 bg-primary-medium rounded-full animate-bounce-dot"
-            style={{ animationDelay: "0s" }}
-          />
-          <span
-            className="w-2.5 h-2.5 bg-primary-medium rounded-full animate-bounce-dot"
-            style={{ animationDelay: "0.16s" }}
-          />
-          <span
-            className="w-2.5 h-2.5 bg-primary-medium rounded-full animate-bounce-dot"
-            style={{ animationDelay: "0.32s" }}
-          />
-        </div>
-      </div>
+const TypingIndicator: React.FC = () => (
+  <div className="flex items-end gap-2 px-2 mb-1">
+    <div
+      className="w-8 h-8 rounded-full bg-primary-800
+                 flex items-center justify-center
+                 flex-shrink-0 text-sm shadow-sm"
+    >
+      🌾
     </div>
-  );
-};
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="bg-white rounded-[4px_20px_20px_20px] px-4 py-3
+                 flex items-center gap-1"
+      style={{
+        border: "1px solid #e8f5e9",
+        boxShadow: "0 1px 8px rgba(0,0,0,0.07)"
+      }}
+    >
+      {[0, 1, 2].map((i) => (
+        <motion.div
+          key={i}
+          animate={{ y: [0, -5, 0], opacity: [0.4, 1, 0.4] }}
+          transition={{
+            duration: 0.8,
+            repeat: Infinity,
+            delay: i * 0.18,
+            ease: "easeInOut"
+          }}
+          className="w-2 h-2 bg-primary-400 rounded-full"
+        />
+      ))}
+      <span className="text-xs text-gray-400 ml-1">सोच रहे हैं...</span>
+    </motion.div>
+  </div>
+);
 
-export default TypingIndicator;
+export default React.memo(TypingIndicator);

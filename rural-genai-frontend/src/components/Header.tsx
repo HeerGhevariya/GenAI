@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { FaTrash, FaCog, FaArrowLeft, FaHome } from "react-icons/fa";
+import { motion } from "framer-motion";
 import { checkHealth } from "../utils/api";
+import { cn } from "../utils/cn";
 
 interface HeaderProps {
   onBack: () => void;
@@ -21,7 +23,7 @@ const Header: React.FC<HeaderProps> = ({
   isSettingsOpen,
   canGoBack,
   canGoHome,
-  isBusy,
+  isBusy
 }) => {
   const [isOnline, setIsOnline] = useState<boolean>(false);
 
@@ -32,62 +34,79 @@ const Header: React.FC<HeaderProps> = ({
         .catch(() => setIsOnline(false));
     };
 
-    check(); // Initial check
-    const intervalId = setInterval(check, 10000); // Poll every 10s
+    check();
+    const intervalId = setInterval(check, 10000);
 
     return () => clearInterval(intervalId);
   }, []);
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 bg-primary-dark h-16 flex items-center justify-between px-4 shadow-lg">
-      <div className="flex flex-col justify-center min-w-0">
-        <h1 className="text-white font-bold text-lg leading-tight truncate">🌾 Gramin Sahayak</h1>
-        <p className="text-green-300 text-xs leading-tight truncate">ग्रामीण सहायक — Rural Assistant</p>
+    <header
+      className="fixed top-0 left-0 right-0 z-50 h-16 w-full flex items-center justify-between px-3 bg-green-header shadow-md border-b"
+      style={{ borderBottomColor: "rgba(255,255,255,0.08)" }}
+    >
+      <div className="flex items-center gap-2 min-w-0">
+        <motion.span
+          animate={{ rotate: [0, -5, 5, 0] }}
+          transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
+          className="text-xl"
+        >
+          🌾
+        </motion.span>
+        <div className="min-w-0">
+          <p className="text-white font-semibold text-base leading-tight truncate">Gramin Sahayak</p>
+          <p className="text-gold-400 text-2xs leading-tight truncate">ग्रामीण सहायक</p>
+        </div>
       </div>
 
-      <div className="flex items-center gap-2 flex-shrink-0">
-        <div className="flex items-center gap-1 mr-1">
-          <span className={`inline-block w-2 h-2 rounded-full ${isOnline ? "bg-green-400" : "bg-red-500"}`} />
-          <span className="text-xs text-green-200">{isOnline ? "Live" : "Offline"}</span>
-        </div>
-
+      <div className="flex items-center gap-1.5 flex-shrink-0">
         <button
           onClick={onBack}
           disabled={!canGoBack || isBusy}
-          className="w-9 h-9 flex items-center justify-center rounded-lg text-green-200 hover:bg-primary-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-          aria-label="Go back"
-          title="Previous"
+          className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/10 active:bg-white/20 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          aria-label="Back / पीछे"
         >
-          <FaArrowLeft size={14} />
+          <FaArrowLeft className="text-white/85 text-sm" />
         </button>
 
         <button
           onClick={onHome}
           disabled={!canGoHome || isBusy}
-          className="w-9 h-9 flex items-center justify-center rounded-lg text-green-200 hover:bg-primary-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-          aria-label="Go home"
-          title="Home"
+          className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/10 active:bg-white/20 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          aria-label="Home / होम"
         >
-          <FaHome size={14} />
+          <FaHome className="text-white/85 text-sm" />
         </button>
 
-        <button
+        <div className="flex items-center gap-1.5 px-2">
+          <motion.div
+            animate={{ scale: isOnline ? [1, 1.2, 1] : 1 }}
+            transition={{ repeat: Infinity, duration: 2 }}
+            className={cn("w-2 h-2 rounded-full", isOnline ? "bg-green-400" : "bg-red-400")}
+          />
+          <span className={cn("text-2xs font-medium", isOnline ? "text-green-400" : "text-red-400")}>
+            {isOnline ? "Live" : "Offline"}
+          </span>
+        </div>
+
+        <motion.button
+          animate={{ rotate: isSettingsOpen ? 45 : 0 }}
+          transition={{ duration: 0.3, ease: "easeInOut" }}
           onClick={onToggleSettings}
-          className={`w-9 h-9 flex items-center justify-center rounded-lg transition-colors ${
-            isSettingsOpen ? "bg-primary-light text-white" : "text-green-200 hover:bg-primary-medium"
-          }`}
-          aria-label="Settings"
+          className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/10 active:bg-white/20 transition-colors"
+          aria-label="Settings / सेटिंग"
         >
-          <FaCog size={16} />
-        </button>
+          <FaCog className={cn("text-base transition-colors", isSettingsOpen ? "text-gold-400" : "text-white/80")} />
+        </motion.button>
 
-        <button
+        <motion.button
+          whileTap={{ scale: 0.9 }}
           onClick={onClearChat}
-          className="w-9 h-9 flex items-center justify-center rounded-lg text-green-200 hover:bg-red-600 hover:text-white transition-colors"
-          aria-label="Clear chat"
+          className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-red-500/20 active:bg-red-500/30 text-white/70 hover:text-red-300 transition-all"
+          aria-label="Clear chat / चैट साफ करें"
         >
-          <FaTrash size={14} />
-        </button>
+          <FaTrash className="text-sm" />
+        </motion.button>
       </div>
     </header>
   );
