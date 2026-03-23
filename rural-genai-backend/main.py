@@ -22,6 +22,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from database.db import init_db, close_db
 from routes import chat, voice, history
 from routes.image import router as image_router
+from routes.prices import router as prices_router
 from whatsapp.webhook import router as whatsapp_router
 
 
@@ -64,6 +65,7 @@ app.include_router(chat.router, prefix="/chat", tags=["Chat"])
 app.include_router(voice.router, prefix="/voice", tags=["Voice"])
 app.include_router(history.router, prefix="/history", tags=["History"])
 app.include_router(image_router, prefix="/image", tags=["Image Analysis"])
+app.include_router(prices_router, prefix="/prices", tags=["Crop Prices"])
 app.include_router(whatsapp_router, prefix="/whatsapp", tags=["WhatsApp"])
 
 

@@ -11,6 +11,7 @@ interface ChatWindowProps {
   onSpeak: (text: string, language: LanguageCode) => void;
   speakingMessageId: string | null;
   onSelectPrompt: (text: string) => void;
+  onOpenPrices?: () => void;
 }
 
 const ChatWindow: React.FC<ChatWindowProps> = ({
@@ -18,7 +19,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
   isLoading,
   onSpeak,
   speakingMessageId,
-  onSelectPrompt
+  onSelectPrompt,
+  onOpenPrices
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -49,7 +51,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
   if (messages.length === 0 && !isLoading) {
     return (
       <div ref={containerRef} className="flex-1 min-h-0 h-full chat-scroll">
-        <WelcomeScreen onSelectPrompt={onSelectPrompt} />
+        <WelcomeScreen onSelectPrompt={onSelectPrompt} onOpenPrices={onOpenPrices} />
       </div>
     );
   }

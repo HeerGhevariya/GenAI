@@ -7,10 +7,13 @@ import ChatWindow from "./components/ChatWindow";
 import InputBar from "./components/InputBar";
 import LocationInput from "./components/LocationInput";
 import ConversationSidebar from "./components/ConversationSidebar";
+import PricesDashboard from "./components/PricesDashboard";
+import PricesButton from "./components/PricesButton";
 import { useChat, getOriginalAssistantContent } from "./hooks/useChat";
 import { useConversationHistory } from "./hooks/useConversationHistory";
 import useVoice from "./hooks/useVoice";
 import { getChatHistory, sendWhatsAppMessage } from "./utils/api";
+import { getCommodities } from "./utils/pricesApi";
 import type { HistoryMessage, LanguageCode, Message } from "./types";
 
 const App: React.FC = () => {
@@ -37,6 +40,8 @@ const App: React.FC = () => {
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState<boolean>(false);
+  const [isPricesOpen, setIsPricesOpen] = useState<boolean>(false);
+  const [commodityCount, setCommodityCount] = useState<number>(0);
 
   const {
     sessions,
@@ -57,6 +62,12 @@ const App: React.FC = () => {
       setSpeakingMessageId(null);
     }
   }, [isSpeaking]);
+
+  useEffect(() => {
+    void getCommodities()
+      .then((items) => setCommodityCount(items.length))
+      .catch(() => setCommodityCount(0));
+  }, []);
 
   const memoizedMessages = useMemo(() => messages, [messages]);
 
@@ -139,6 +150,10 @@ const App: React.FC = () => {
 
   const handleToggleHistory = useCallback((): void => {
     setIsHistoryOpen((prev) => !prev);
+  }, []);
+
+  const handleOpenPrices = useCallback((): void => {
+    setIsPricesOpen(true);
   }, []);
 
   const mapHistoryToMessage = useCallback((item: HistoryMessage, index: number): Message => {
@@ -332,6 +347,7 @@ const App: React.FC = () => {
         onSpeak={handleSpeak}
         speakingMessageId={speakingMessageId}
         onSelectPrompt={handleSelectPrompt}
+        onOpenPrices={handleOpenPrices}
       />
 
       <InputBar
@@ -346,6 +362,35 @@ const App: React.FC = () => {
         onImageAnalysis={sendImageAnalysis}
         onImageError={handleImageError}
       />
+
+      <PricesButton onClick={handleOpenPrices} commodityCount={commodityCount} />
+
+      <AnimatePresence>
+        {isPricesOpen && (
+          <>
+            <motion.button
+              type="button"
+              aria-label="Close prices dashboard"
+              className="fixed inset-0 z-[101]"
+              style={{ background: "rgba(0,0,0,0.55)" }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsPricesOpen(false)}
+            />
+            <motion.div
+              className="fixed z-[102] left-1/2 top-1/2 w-[95vw] max-w-[1200px] h-[90vh] bg-white rounded-2xl overflow-hidden"
+              style={{ boxShadow: "0 24px 64px rgba(0,0,0,0.25)" }}
+              initial={{ opacity: 0, scale: 0.9, x: "-50%", y: "-50%" }}
+              animate={{ opacity: 1, scale: 1, x: "-50%", y: "-50%" }}
+              exit={{ opacity: 0, scale: 0.9, x: "-50%", y: "-50%" }}
+              transition={{ duration: 0.22, ease: "easeOut" }}
+            >
+              <PricesDashboard onClose={() => setIsPricesOpen(false)} />
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

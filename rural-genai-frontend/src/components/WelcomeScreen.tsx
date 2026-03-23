@@ -6,6 +6,7 @@ import { cn } from "../utils/cn";
 
 interface WelcomeScreenProps {
   onSelectPrompt: (text: string) => void;
+  onOpenPrices?: () => void;
 }
 
 const containerVariants = {
@@ -28,7 +29,7 @@ const itemVariants = {
   }
 };
 
-const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onSelectPrompt }) => {
+const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onSelectPrompt, onOpenPrices }) => {
   const { t } = useTranslation();
   const { ref } = useInView({
     triggerOnce: true,
@@ -66,6 +67,13 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onSelectPrompt }) => {
       title: t("cards.yojanaTitle"),
       sub: t("cards.yojanaSub"),
       subColor: "text-orange-200"
+    },
+    {
+      bg: "",
+      icon: "💹",
+      title: "Mandi Prices",
+      sub: "eNAM • AGMARKNET • Live",
+      subColor: "text-amber-100"
     }
   ];
 
@@ -117,9 +125,18 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onSelectPrompt }) => {
                 whileTap={{ scale: 0.97 }}
                 className={cn(
                   "flex-shrink-0 snap-start w-36 rounded-xl p-4",
-                  "border border-white/10 cursor-default",
+                  "border border-white/10",
+                  i === 3 ? "cursor-pointer" : "cursor-default",
                   card.bg
                 )}
+                style={
+                  i === 3
+                    ? {
+                        background: "linear-gradient(135deg, #f6c453 0%, #c78f16 60%, #9a6a00 100%)",
+                      }
+                    : undefined
+                }
+                onClick={i === 3 ? onOpenPrices : undefined}
               >
                 <div className="text-2xl mb-2">{card.icon}</div>
                 <p className="text-white font-semibold text-sm">{card.title}</p>

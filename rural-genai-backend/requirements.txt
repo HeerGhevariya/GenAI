@@ -14,3 +14,8 @@ pydub
 uvloop
 # requires ffmpeg installed on system
 ffmpeg-python
+selenium
+webdriver-manager
+beautifulsoup4
+lxml
+cachetools
