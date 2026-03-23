@@ -11,8 +11,7 @@ httpx
 python-multipart
 Pillow
 pydub
-uvloop
-# requires ffmpeg installed on system
+# uvloop - not supported on Windows
 ffmpeg-python
 selenium
 webdriver-manager

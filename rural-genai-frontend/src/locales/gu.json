@@ -107,15 +107,6 @@
   "status": {
     "sending": "મોકલાઈ રહ્યું છે..."
   },
-  "whatsapp": {
-    "title": "WhatsApp મોકલો",
-    "numberPlaceholder": "ફોન નંબર (ઉદાહરણ: 9199xxxxxxx)",
-    "messagePlaceholder": "મોકલવા માટે સંદેશ લખો",
-    "sendButton": "WhatsApp મોકલો",
-    "numberRequired": "કૃપા કરીને WhatsApp નંબર દાખલ કરો.",
-    "sentSuccess": "સફળતા: સંદેશ મોકલી દીધો.",
-    "sendFailed": "WhatsApp મોકલવામાં ભૂલ."
-  },
   "toast": {
     "chatCleared": "ચેટ સાફ કરી દેવામાં આવી",
     "newConversation": "નવી વાતચીત શરૂ થઈ ગઈ"

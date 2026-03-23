@@ -107,15 +107,6 @@
   "status": {
     "sending": "Sending..."
   },
-  "whatsapp": {
-    "title": "Send WhatsApp",
-    "numberPlaceholder": "Phone number (e.g. 9199xxxxxxx)",
-    "messagePlaceholder": "Type message to send",
-    "sendButton": "Send WhatsApp",
-    "numberRequired": "Please enter WhatsApp number.",
-    "sentSuccess": "Success: Message sent.",
-    "sendFailed": "Failed to send WhatsApp message."
-  },
   "toast": {
     "chatCleared": "Chat cleared",
     "newConversation": "New conversation started"

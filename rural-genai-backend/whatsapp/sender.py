@@ -3,6 +3,9 @@ import tempfile
 from typing import List, Dict, Any
 
 import httpx
+from dotenv import load_dotenv
+
+load_dotenv(override=False)
 
 WHATSAPP_TOKEN = os.getenv("WHATSAPP_TOKEN")
 PHONE_NUMBER_ID = os.getenv("PHONE_NUMBER_ID")

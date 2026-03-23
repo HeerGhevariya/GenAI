@@ -207,23 +207,6 @@ export async function getSessionPreview(sessionId: string): Promise<HistoryMessa
   }
 }
 
-export async function sendWhatsAppMessage(
-  to: string,
-  text: string
-): Promise<any> {
-  try {
-    const response = await apiClient.post("/whatsapp/send", {
-      to,
-      text,
-    });
-    return response.data;
-  } catch (error) {
-    throw error instanceof Error
-      ? error
-      : new Error(i18next.t("whatsapp.sendFailed"));
-  }
-}
-
 export async function checkHealth(): Promise<HealthResponse> {
   try {
     const response = await apiClient.get<HealthResponse>("/");
