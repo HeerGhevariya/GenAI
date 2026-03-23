@@ -1,6 +1,7 @@
 import React, { useCallback, useRef } from "react";
 import { FaMicrophone, FaStop } from "react-icons/fa";
 import { motion } from "framer-motion";
+import { useTranslation } from "react-i18next";
 import useVoice from "../hooks/useVoice";
 import type { LanguageCode } from "../types";
 
@@ -46,6 +47,7 @@ const VoiceButton: React.FC<VoiceButtonProps> = ({
   isDisabled,
   language
 }) => {
+  const { t } = useTranslation();
   const recordingStartedAtRef = useRef<number>(0);
   const speechRecognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const speechTranscriptRef = useRef<string>("");
@@ -253,7 +255,7 @@ const VoiceButton: React.FC<VoiceButtonProps> = ({
         >
           <FaStop className="text-red-500 text-base" />
         </div>
-        <span className="text-2xs text-red-500 font-medium">रोकें</span>
+        <span className="text-2xs text-red-500 font-medium">{t("voice.stop")}</span>
       </motion.button>
     );
   }
@@ -268,7 +270,7 @@ const VoiceButton: React.FC<VoiceButtonProps> = ({
             className="w-5 h-5 border-2 border-gold-200 border-t-gold-500 rounded-full"
           />
         </div>
-        <span className="text-2xs text-gold-500 font-medium">...</span>
+        <span className="text-2xs text-gold-500 font-medium">{t("voice.processing")}</span>
       </div>
     );
   }
@@ -280,12 +282,12 @@ const VoiceButton: React.FC<VoiceButtonProps> = ({
       onClick={() => void handleClick()}
       disabled={isDisabled || isProcessing}
       className="flex flex-col items-center gap-0.5"
-      aria-label="Voice input / आवाज"
+      aria-label={t("voice.aria")}
     >
       <div className="w-12 h-12 rounded-full bg-primary-50 border-2 border-primary-200 flex items-center justify-center transition-all duration-200">
         <FaMicrophone className="text-primary-600 text-lg" />
       </div>
-      <span className="text-2xs text-primary-600 font-medium">बोलें</span>
+      <span className="text-2xs text-primary-600 font-medium">{t("voice.speak")}</span>
     </motion.button>
   );
 };

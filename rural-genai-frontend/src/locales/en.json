@@ -1,0 +1,140 @@
+{
+  "header": {
+    "appName": "Gramin Sahayak",
+    "subtitle": "Rural Assistant",
+    "live": "Live",
+    "offline": "Offline",
+    "backAria": "Back",
+    "homeAria": "Home",
+    "settingsAria": "Settings",
+    "clearAria": "Clear chat",
+    "clearConfirm": "Clear chat history?",
+    "languageChanged": "Language changed to {{language}} ✓"
+  },
+  "language": {
+    "label": "Language",
+    "selectorAria": "Select language",
+    "en": "English",
+    "hi": "हिंदी",
+    "gu": "ગુજરાતી",
+    "hinglish": "Hinglish",
+    "native_en": "English",
+    "native_hi": "हिंदी",
+    "native_gu": "ગુજરાતી",
+    "native_hinglish": "Roman Hindi"
+  },
+  "welcome": {
+    "morning": "🌅 Good morning!",
+    "afternoon": "☀️ Hello!",
+    "evening": "🌆 Good evening!",
+    "night": "🌙 Good night!",
+    "subtitle": "Namaste! I am your Rural Assistant"
+  },
+  "cards": {
+    "krishiTitle": "Krishi",
+    "krishiSub": "Crop • Weather • Disease",
+    "bankingTitle": "Banking",
+    "bankingSub": "UPI • ATM • Fraud",
+    "yojanaTitle": "Yojana",
+    "yojanaSub": "PM Kisan • Ration"
+  },
+  "quickask": {
+    "label": "Quick Ask 👇",
+    "prompt1Label": "Crop disease",
+    "prompt2Label": "Weather advice",
+    "prompt3Label": "UPI help",
+    "prompt4Label": "OTP safety",
+    "prompt5Label": "PM Kisan",
+    "prompt6Label": "Ration card",
+    "prompt7Label": "Govt scheme (Gujarati)",
+    "prompt8Label": "Farmer loan",
+    "prompt1Text": "My crop has a disease",
+    "prompt2Text": "How is the weather today for farming?",
+    "prompt3Text": "How to send money with UPI?",
+    "prompt4Text": "Should I share OTP with anyone?",
+    "prompt5Text": "How to apply for PM Kisan yojana?",
+    "prompt6Text": "How to make a ration card?",
+    "prompt7Text": "Government schemes for farmers",
+    "prompt8Text": "How can I get a farmer loan?"
+  },
+  "input": {
+    "placeholder": "Type here...",
+    "sendAria": "Send"
+  },
+  "voice": {
+    "speak": "Speak",
+    "stop": "Stop",
+    "processing": "Processing",
+    "aria": "Voice input"
+  },
+  "image": {
+    "label": "Photo",
+    "modalTitle": "Send Image",
+    "uploadAria": "Upload image",
+    "previewAlt": "Preview",
+    "questionLabel": "Ask a question (optional)",
+    "questionPlaceholder": "Example: What disease is in this crop?",
+    "cancel": "Cancel",
+    "send": "Send →",
+    "analyzing": "Analyzing...",
+    "uploadingStatus": "Uploading image...",
+    "analyzingStatus": "AI is analyzing...",
+    "uploadSuccess": "Image analyzed! ✅",
+    "invalidType": "Please upload only JPEG, PNG, WEBP files.",
+    "maxSize": "File is too large ({{size}}MB). Maximum {{max}}MB.",
+    "analysisFailed": "Image analysis failed: {{detail}}"
+  },
+  "location": {
+    "placeholder": "Your district (e.g. Valsad)",
+    "hint": "For weather-based farming advice"
+  },
+  "domain": {
+    "agriculture": "🌾 Krishi",
+    "banking": "🏦 Banking",
+    "government": "📋 Yojana"
+  },
+  "typing": {
+    "thinking": "Thinking..."
+  },
+  "message": {
+    "readAloudAria": "Read aloud",
+    "uploadedAlt": "Uploaded",
+    "translated": "translated"
+  },
+  "translated": {
+    "badge": "translated"
+  },
+  "status": {
+    "sending": "Sending..."
+  },
+  "whatsapp": {
+    "title": "Send WhatsApp",
+    "numberPlaceholder": "Phone number (e.g. 9199xxxxxxx)",
+    "messagePlaceholder": "Type message to send",
+    "sendButton": "Send WhatsApp",
+    "numberRequired": "Please enter WhatsApp number.",
+    "sentSuccess": "Success: Message sent.",
+    "sendFailed": "Failed to send WhatsApp message."
+  },
+  "toast": {
+    "chatCleared": "Chat cleared",
+    "newConversation": "New conversation started"
+  },
+  "error": {
+    "serverDown": "Cannot connect to server. Please try again.",
+    "serviceUnavailable": "Service is temporarily unavailable.",
+    "timeout": "Server response timed out. Please try again.",
+    "unknown": "An unknown error occurred.",
+    "sendMessageFailed": "Failed to send message.",
+    "voiceRecognitionFailed": "Voice recognition failed. Please try again.",
+    "voicePlaybackFailed": "Audio playback failed.",
+    "ttsFailed": "Text-to-speech failed. Please try again.",
+    "historyLoadFailed": "Failed to load chat history.",
+    "clearHistoryFailed": "Failed to clear chat history.",
+    "imageAnalyzeFailed": "Failed to analyze image.",
+    "microphonePermissionDenied": "Microphone permission denied. Please allow microphone access in browser settings.",
+    "microphoneNotFound": "Microphone not found. Please connect a microphone and try again.",
+    "recordingError": "Recording error. Please try again.",
+    "serverTimedOut": "Server response timed out. Please try again later."
+  }
+}

@@ -88,6 +88,23 @@ export interface HealthResponse {
   message: string;
 }
 
+export interface SessionPreview {
+  sessionId: string;
+  title: string;
+  domain: DomainType;
+  timestamp: string;
+  messageCount: number;
+  isActive: boolean;
+}
+
+export interface ConversationSidebarProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSelectSession: (sessionId: string) => Promise<void> | void;
+  currentSessionId: string;
+  onNewConversation: () => void;
+}
+
 export interface UseChatReturn {
   messages: Message[];
   isLoading: boolean;
@@ -105,6 +122,8 @@ export interface UseChatReturn {
   addErrorMessage: (message: string) => void;
   goBack: () => void;
   clearChat: () => Promise<void>;
+  setSessionId: (sessionId: string) => void;
+  setMessages: (messages: Message[]) => void;
   setLanguage: (code: LanguageCode) => void;
   setLocation: (loc: string) => void;
 }

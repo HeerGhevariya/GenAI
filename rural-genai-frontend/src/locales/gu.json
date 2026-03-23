@@ -1,0 +1,140 @@
+{
+  "header": {
+    "appName": "Gramin Sahayak",
+    "subtitle": "ગ્રામીણ સહાયક",
+    "live": "Live",
+    "offline": "Offline",
+    "backAria": "પાછા જાઓ",
+    "homeAria": "હોમ",
+    "settingsAria": "સેટિંગ્સ",
+    "clearAria": "ચેટ સાફ કરો",
+    "clearConfirm": "શું ચેટ સાફ કરવી?",
+    "languageChanged": "ભાષા {{language}} પર બદલાઈ ગઈ ✓"
+  },
+  "language": {
+    "label": "ભાષા",
+    "selectorAria": "ભાષા પસંદ કરો",
+    "en": "English",
+    "hi": "हिंदी",
+    "gu": "ગુજરાતી",
+    "hinglish": "Hinglish",
+    "native_en": "અંગ્રેજી",
+    "native_hi": "હિન્દી",
+    "native_gu": "ગુજરાતી",
+    "native_hinglish": "રોમાન હિન્દી"
+  },
+  "welcome": {
+    "morning": "🌅 શુભ સવાર!",
+    "afternoon": "☀️ નમસ્તે!",
+    "evening": "🌆 શુભ સાંજ!",
+    "night": "🌙 શુભ રાત્રી!",
+    "subtitle": "નમસ્તે! હું તમારો ગ્રામીણ સહાયક છું"
+  },
+  "cards": {
+    "krishiTitle": "કૃષિ",
+    "krishiSub": "પાક • હવામાન • રોગ",
+    "bankingTitle": "બેન્કિંગ",
+    "bankingSub": "UPI • ATM • Fraud",
+    "yojanaTitle": "યોજના",
+    "yojanaSub": "PM કિસાન • રાશન"
+  },
+  "quickask": {
+    "label": "ઝડપથી પૂછો 👇",
+    "prompt1Label": "પાકનો રોગ",
+    "prompt2Label": "હવામાન સલાહ",
+    "prompt3Label": "UPI મદદ",
+    "prompt4Label": "OTP સુરક્ષા",
+    "prompt5Label": "PM કિસાન",
+    "prompt6Label": "રેશન કાર્ડ",
+    "prompt7Label": "સરકારી યોજના",
+    "prompt8Label": "ખેડૂત લોન",
+    "prompt1Text": "મારા પાકમાં રોગ છે",
+    "prompt2Text": "ખેતી માટે આજનું હવામાન કેવું છે?",
+    "prompt3Text": "UPI થી પૈસા કેવી રીતે મોકલવા?",
+    "prompt4Text": "OTP કોઈને આપવો જોઈએ?",
+    "prompt5Text": "PM Kisan yojana માટે અરજી કેવી રીતે કરવી?",
+    "prompt6Text": "Ration card કેવી રીતે બનાવવો?",
+    "prompt7Text": "ખેડૂત માટે સરકારી યોજના",
+    "prompt8Text": "Kisan loan કેવી રીતે મળશે?"
+  },
+  "input": {
+    "placeholder": "અહીં ટાઇપ કરો...",
+    "sendAria": "મોકલો"
+  },
+  "voice": {
+    "speak": "બોલો",
+    "stop": "રોકો",
+    "processing": "સાંભળી રહ્યા છીએ",
+    "aria": "વોઇસ ઇનપુટ"
+  },
+  "image": {
+    "label": "ફોટો",
+    "modalTitle": "છબી મોકલો",
+    "uploadAria": "છબી અપલોડ કરો",
+    "previewAlt": "પૂર્વાવલોકન",
+    "questionLabel": "પ્રશ્ન પૂછો (જરૂરી નથી)",
+    "questionPlaceholder": "ઉદાહરણ: આ પાકમાં કયો રોગ છે?",
+    "cancel": "રદ કરો",
+    "send": "મોકલો →",
+    "analyzing": "વિશ્લેષણ...",
+    "uploadingStatus": "છબી મોકલાઈ રહી છે...",
+    "analyzingStatus": "AI વિશ્લેષણ કરી રહ્યું છે...",
+    "uploadSuccess": "છબીનું વિશ્લેષણ થઈ ગયું! ✅",
+    "invalidType": "માત્ર JPEG, PNG, WEBP ફાઇલ અપલોડ કરો.",
+    "maxSize": "ફાઇલ બહુ મોટી છે ({{size}}MB). વધુમાં વધુ {{max}}MB.",
+    "analysisFailed": "છબી વિશ્લેષણ નિષ્ફળ: {{detail}}"
+  },
+  "location": {
+    "placeholder": "તમારો જિલ્લો (જેમ કે: વલસાડ)",
+    "hint": "હવામાન આધારિત સલાહ માટે"
+  },
+  "domain": {
+    "agriculture": "🌾 કૃષિ",
+    "banking": "🏦 બેન્કિંગ",
+    "government": "📋 યોજના"
+  },
+  "typing": {
+    "thinking": "વિચારી રહ્યા છીએ..."
+  },
+  "message": {
+    "readAloudAria": "જોરથી વાંચો",
+    "uploadedAlt": "અપલોડ થયેલ",
+    "translated": "અનુવાદિત"
+  },
+  "translated": {
+    "badge": "અનુવાદિત"
+  },
+  "status": {
+    "sending": "મોકલાઈ રહ્યું છે..."
+  },
+  "whatsapp": {
+    "title": "WhatsApp મોકલો",
+    "numberPlaceholder": "ફોન નંબર (ઉદાહરણ: 9199xxxxxxx)",
+    "messagePlaceholder": "મોકલવા માટે સંદેશ લખો",
+    "sendButton": "WhatsApp મોકલો",
+    "numberRequired": "કૃપા કરીને WhatsApp નંબર દાખલ કરો.",
+    "sentSuccess": "સફળતા: સંદેશ મોકલી દીધો.",
+    "sendFailed": "WhatsApp મોકલવામાં ભૂલ."
+  },
+  "toast": {
+    "chatCleared": "ચેટ સાફ કરી દેવામાં આવી",
+    "newConversation": "નવી વાતચીત શરૂ થઈ ગઈ"
+  },
+  "error": {
+    "serverDown": "સર્વર સાથે કનેક્ટ થઈ શક્યા નહીં. ફરી પ્રયાસ કરો.",
+    "serviceUnavailable": "સેવા હાલમાં ઉપલબ્ધ નથી.",
+    "timeout": "સર્વર પ્રતિસાદમાં વધુ સમય લાગી રહ્યો છે. કૃપા કરીને ફરી પ્રયત્ન કરો.",
+    "unknown": "અજ્ઞાત ભૂલ.",
+    "sendMessageFailed": "સંદેશ મોકલવામાં ભૂલ.",
+    "voiceRecognitionFailed": "અવાજ ઓળખ નિષ્ફળ. કૃપા કરીને ફરી પ્રયાસ કરો.",
+    "voicePlaybackFailed": "ઓડિયો ચલાવવામાં સમસ્યા.",
+    "ttsFailed": "ટેક્સ્ટ-ટુ-સ્પીચ નિષ્ફળ. કૃપા કરીને ફરી પ્રયાસ કરો.",
+    "historyLoadFailed": "ચેટ ઇતિહાસ લોડ કરવામાં ભૂલ.",
+    "clearHistoryFailed": "ચેટ સાફ કરવામાં ભૂલ.",
+    "imageAnalyzeFailed": "છબી વિશ્લેષણમાં ભૂલ.",
+    "microphonePermissionDenied": "માઇક્રોફોનની પરવાનગી મળી નથી. કૃપા કરીને બ્રાઉઝર સેટિંગ્સમાં પરવાનગી આપો.",
+    "microphoneNotFound": "માઇક્રોફોન મળ્યો નથી. કૃપા કરીને માઇક્રોફોન જોડો અને ફરી પ્રયત્ન કરો.",
+    "recordingError": "રેકોર્ડિંગમાં સમસ્યા. કૃપા કરીને ફરી પ્રયત્ન કરો.",
+    "serverTimedOut": "સર્વર જવાબમાં સમય લાગી રહ્યો છે. કૃપા કરીને થોડા સમય પછી પ્રયત્ન કરો."
+  }
+}

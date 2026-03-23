@@ -1,5 +1,6 @@
 import React from "react";
 import { motion } from "framer-motion";
+import { useTranslation } from "react-i18next";
 import { LANGUAGES } from "../config";
 import { cn } from "../utils/cn";
 import type { LanguageCode } from "../types";
@@ -10,11 +11,15 @@ interface LanguageSelectorProps {
 }
 
 const LanguageSelector: React.FC<LanguageSelectorProps> = ({ selectedLanguage, onChange }) => {
+  const { t } = useTranslation();
+
+  const allowed = LANGUAGES.filter((lang) => lang.code !== "auto");
+
   return (
     <div className="px-4 py-3 bg-white border-b border-primary-50">
-      <p className="text-xs text-gray-400 mb-2">भाषा / Language</p>
+      <p className="text-xs text-gray-400 mb-2">{t("language.label")}</p>
       <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
-        {LANGUAGES.map((lang) => (
+        {allowed.map((lang) => (
           <motion.button
             key={lang.code}
             whileTap={{ scale: 0.94 }}
@@ -36,7 +41,7 @@ const LanguageSelector: React.FC<LanguageSelectorProps> = ({ selectedLanguage, o
                 : {}
             }
           >
-            {lang.flag} {lang.label}
+            {lang.flag} {t(`language.${lang.code}`)}
           </motion.button>
         ))}
       </div>

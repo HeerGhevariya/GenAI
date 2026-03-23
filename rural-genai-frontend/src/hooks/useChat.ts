@@ -1,16 +1,36 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { sendMessage as apiSendMessage, clearHistory as apiClearHistory } from "../utils/api";
+import i18next from "i18next";
 import { generateSessionId } from "../utils/helpers";
+import { translateText } from "../utils/translate";
+import { LANGUAGE_STORAGE_KEY } from "../i18n";
 import type { DomainType, Message, LanguageCode, UseChatReturn } from "../types";
 
+const assistantOriginalContent = new Map<string, string>();
+
+export function getOriginalAssistantContent(messageId: string, fallback: string): string {
+  return assistantOriginalContent.get(messageId) ?? fallback;
+}
+
+function isTranslatableLanguage(code: LanguageCode): code is Exclude<LanguageCode, "en" | "auto"> {
+  return code !== "en" && code !== "auto";
+}
+
 export function useChat(): UseChatReturn {
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [messages, setMessagesState] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [language, setLanguage] = useState<LanguageCode>("auto");
+  const [language, setLanguageState] = useState<LanguageCode>(() => {
+    const savedLanguage = localStorage.getItem(LANGUAGE_STORAGE_KEY) as LanguageCode | null;
+    if (savedLanguage && ["en", "hi", "gu", "hinglish"].includes(savedLanguage)) {
+      return savedLanguage;
+    }
+    return "en";
+  });
   const [location, setLocation] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
+  const translationQueueRef = useRef<Set<string>>(new Set());
 
-  const [sessionId, setSessionId] = useState<string>(() => {
+  const [sessionId, setSessionIdState] = useState<string>(() => {
     const saved = localStorage.getItem("rural_genai_session");
     if (saved) return saved;
     const newId = generateSessionId();
@@ -29,7 +49,7 @@ export function useChat(): UseChatReturn {
         domain: null,
       };
 
-      setMessages((prev) => [...prev, userMessage]);
+      setMessagesState((prev) => [...prev, userMessage]);
       setIsLoading(true);
       setError(null);
 
@@ -40,16 +60,42 @@ export function useChat(): UseChatReturn {
           setLanguage(response.language);
         }
 
-        const assistantMessage: Message = {
-          id: Date.now().toString() + "-assistant",
+        const assistantMessageId = Date.now().toString() + "-assistant";
+        const assistantMessage = {
+          id: assistantMessageId,
           role: "assistant",
           content: response.reply,
           timestamp: new Date().toISOString(),
           language: response.language,
           domain: response.domain,
-        };
+        } as Message & { translated?: boolean };
 
-        setMessages((prev) => [...prev, assistantMessage]);
+        assistantOriginalContent.set(assistantMessageId, response.reply);
+
+        setMessagesState((prev) => [...prev, assistantMessage]);
+
+        if (isTranslatableLanguage(language)) {
+          void translateText(response.reply, language).then((translatedReply) => {
+            if (translatedReply === response.reply) {
+              return;
+            }
+
+            setMessagesState((prev) =>
+              prev.map((message) => {
+                if (message.id !== assistantMessageId || message.role !== "assistant") {
+                  return message;
+                }
+                const next = {
+                  ...message,
+                  content: translatedReply,
+                  language
+                } as Message & { translated?: boolean };
+                next.translated = true;
+                return next;
+              })
+            );
+          });
+        }
       } catch (err) {
         const errorMessage: Message = {
           id: Date.now().toString() + "-error",
@@ -57,12 +103,12 @@ export function useChat(): UseChatReturn {
           content:
             err instanceof Error
               ? err.message
-              : "सर्वर से कनेक्ट नहीं हो पा रहा। कृपया बाद में प्रयास करें। / Cannot connect to server. Please try again later.",
+              : i18next.t("error.serverTimedOut"),
           timestamp: new Date().toISOString(),
           language: null,
           domain: null,
         };
-        setMessages((prev) => [...prev, errorMessage]);
+        setMessagesState((prev) => [...prev, errorMessage]);
       } finally {
         setIsLoading(false);
       }
@@ -82,7 +128,7 @@ export function useChat(): UseChatReturn {
       const userMessage: Message = {
         id: `msg_${now}_user`,
         role: "user",
-        content: "📷 तस्वीर भेजी / Image sent",
+        content: `📷 ${i18next.t("image.modalTitle")}`,
         timestamp: new Date().toISOString(),
         language: replyLanguage,
         domain: replyDomain,
@@ -90,19 +136,45 @@ export function useChat(): UseChatReturn {
         isImageMessage: true,
       };
 
-      const assistantMessage: Message = {
-        id: `msg_${now}_assistant`,
+      const assistantMessageId = `msg_${now}_assistant`;
+      const assistantMessage = {
+        id: assistantMessageId,
         role: "assistant",
         content: reply,
         timestamp: new Date().toISOString(),
         language: replyLanguage,
         domain: replyDomain,
         isImageMessage: false,
-      };
+      } as Message & { translated?: boolean };
 
-      setMessages((prev) => [...prev, userMessage, assistantMessage]);
+      assistantOriginalContent.set(assistantMessageId, reply);
+
+      setMessagesState((prev) => [...prev, userMessage, assistantMessage]);
+
+      if (isTranslatableLanguage(language)) {
+        void translateText(reply, language).then((translatedReply) => {
+          if (translatedReply === reply) {
+            return;
+          }
+
+          setMessagesState((prev) =>
+            prev.map((message) => {
+              if (message.id !== assistantMessageId || message.role !== "assistant") {
+                return message;
+              }
+              const next = {
+                ...message,
+                content: translatedReply,
+                language
+              } as Message & { translated?: boolean };
+              next.translated = true;
+              return next;
+            })
+          );
+        });
+      }
     },
-    []
+    [language]
   );
 
   const addErrorMessage = useCallback((message: string): void => {
@@ -114,7 +186,7 @@ export function useChat(): UseChatReturn {
       language: null,
       domain: null,
     };
-    setMessages((prev) => [...prev, errorMessage]);
+    setMessagesState((prev) => [...prev, errorMessage]);
   }, []);
 
   const goBack = useCallback((): void => {
@@ -122,7 +194,7 @@ export function useChat(): UseChatReturn {
       return;
     }
 
-    setMessages((prev) => {
+    setMessagesState((prev) => {
       if (prev.length === 0) {
         return prev;
       }
@@ -151,10 +223,113 @@ export function useChat(): UseChatReturn {
     }
     const newId = generateSessionId();
     localStorage.setItem("rural_genai_session", newId);
-    setSessionId(newId);
-    setMessages([]);
+    setSessionIdState(newId);
+    setMessagesState([]);
     setError(null);
+    assistantOriginalContent.clear();
   }, [sessionId]);
+
+  const setLanguage = useCallback((code: LanguageCode): void => {
+    if (code === "auto") {
+      return;
+    }
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, code);
+    void i18next.changeLanguage(code);
+    setLanguageState(code);
+  }, []);
+
+  const setSessionId = useCallback((nextSessionId: string): void => {
+    localStorage.setItem("rural_genai_session", nextSessionId);
+    setSessionIdState(nextSessionId);
+  }, []);
+
+  const setMessages = useCallback((nextMessages: Message[]): void => {
+    assistantOriginalContent.clear();
+    nextMessages.forEach((message) => {
+      if (message.role === "assistant") {
+        assistantOriginalContent.set(message.id, message.content);
+      }
+    });
+    setMessagesState(nextMessages);
+  }, []);
+
+  useEffect(() => {
+    if (!isTranslatableLanguage(language)) {
+      setMessagesState((prev) =>
+        prev.map((message) => {
+          if (message.role !== "assistant") {
+            return message;
+          }
+          const original = assistantOriginalContent.get(message.id);
+          if (!original) {
+            return message;
+          }
+          const alreadyEnglish = message.content === original && message.language === "en";
+          const alreadyNotTranslated =
+            (message as Message & { translated?: boolean }).translated === false ||
+            (message as Message & { translated?: boolean }).translated === undefined;
+          if (alreadyEnglish && alreadyNotTranslated) {
+            return message;
+          }
+          const next = { ...message, content: original, language: "en" } as Message & {
+            translated?: boolean;
+          };
+          next.translated = false;
+          return next;
+        })
+      );
+      return;
+    }
+
+    messages.forEach((message) => {
+      if (message.role !== "assistant") {
+        return;
+      }
+
+      const original = assistantOriginalContent.get(message.id);
+      if (!original) {
+        assistantOriginalContent.set(message.id, message.content);
+      }
+
+      const sourceText = assistantOriginalContent.get(message.id) ?? message.content;
+      const messageWithMeta = message as Message & { translated?: boolean };
+      if (messageWithMeta.translated && message.content !== sourceText && message.language === language) {
+        return;
+      }
+
+      const queueKey = `${message.id}:${language}`;
+      if (translationQueueRef.current.has(queueKey)) {
+        return;
+      }
+
+      translationQueueRef.current.add(queueKey);
+      void translateText(sourceText, language)
+        .then((translatedReply) => {
+          if (translatedReply === sourceText) {
+            return;
+          }
+
+          setMessagesState((prev) =>
+            prev.map((item) => {
+              if (item.id !== message.id || item.role !== "assistant") {
+                return item;
+              }
+
+              const next = {
+                ...item,
+                content: translatedReply,
+                language
+              } as Message & { translated?: boolean };
+              next.translated = true;
+              return next;
+            })
+          );
+        })
+        .finally(() => {
+          translationQueueRef.current.delete(queueKey);
+        });
+    });
+  }, [language, messages]);
 
   return {
     messages,
@@ -168,6 +343,8 @@ export function useChat(): UseChatReturn {
     addErrorMessage,
     goBack,
     clearChat,
+    setSessionId,
+    setMessages,
     setLanguage,
     setLocation,
   };

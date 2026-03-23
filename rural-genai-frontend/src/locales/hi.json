@@ -1,0 +1,140 @@
+{
+  "header": {
+    "appName": "Gramin Sahayak",
+    "subtitle": "ग्रामीण सहायक",
+    "live": "Live",
+    "offline": "Offline",
+    "backAria": "पीछे जाएं",
+    "homeAria": "होम",
+    "settingsAria": "सेटिंग्स",
+    "clearAria": "चैट साफ करें",
+    "clearConfirm": "क्या चैट साफ करें?",
+    "languageChanged": "भाषा {{language}} में बदल दी गई ✓"
+  },
+  "language": {
+    "label": "भाषा",
+    "selectorAria": "भाषा चुनें",
+    "en": "English",
+    "hi": "हिंदी",
+    "gu": "ગુજરાતી",
+    "hinglish": "Hinglish",
+    "native_en": "अंग्रेज़ी",
+    "native_hi": "हिंदी",
+    "native_gu": "ગુજરાતી",
+    "native_hinglish": "रोमन हिंदी"
+  },
+  "welcome": {
+    "morning": "🌅 सुप्रभात! नमस्ते",
+    "afternoon": "☀️ नमस्ते!",
+    "evening": "🌆 शुभ संध्या!",
+    "night": "🌙 शुभ रात्रि!",
+    "subtitle": "नमस्ते! मैं आपका ग्रामीण सहायक हूँ"
+  },
+  "cards": {
+    "krishiTitle": "कृषि",
+    "krishiSub": "फसल • मौसम • बीमारी",
+    "bankingTitle": "बैंकिंग",
+    "bankingSub": "UPI • ATM • फ्रॉड",
+    "yojanaTitle": "योजना",
+    "yojanaSub": "PM किसान • राशन"
+  },
+  "quickask": {
+    "label": "जल्दी पूछें 👇",
+    "prompt1Label": "फसल बीमारी",
+    "prompt2Label": "मौसम सलाह",
+    "prompt3Label": "UPI मदद",
+    "prompt4Label": "OTP सुरक्षा",
+    "prompt5Label": "PM किसान",
+    "prompt6Label": "राशन कार्ड",
+    "prompt7Label": "सरकारी योजना",
+    "prompt8Label": "किसान लोन",
+    "prompt1Text": "मेरी फसल में बीमारी है",
+    "prompt2Text": "आज का मौसम कैसा है खेती के लिए?",
+    "prompt3Text": "UPI से पैसे कैसे भेजें?",
+    "prompt4Text": "OTP किसी को देना चाहिए?",
+    "prompt5Text": "PM Kisan yojana ke liye apply kaise karein?",
+    "prompt6Text": "Ration card kaise banaye?",
+    "prompt7Text": "खेडूत के लिए सरकारी योजना",
+    "prompt8Text": "Kisan loan kaise milega?"
+  },
+  "input": {
+    "placeholder": "यहाँ टाइप करें...",
+    "sendAria": "भेजें"
+  },
+  "voice": {
+    "speak": "बोलें",
+    "stop": "रोकें",
+    "processing": "सुन रहे हैं",
+    "aria": "आवाज़ इनपुट"
+  },
+  "image": {
+    "label": "फोटो",
+    "modalTitle": "तस्वीर भेजें",
+    "uploadAria": "तस्वीर अपलोड करें",
+    "previewAlt": "पूर्वावलोकन",
+    "questionLabel": "सवाल पूछें (ज़रूरी नहीं)",
+    "questionPlaceholder": "जैसे: इस फसल में क्या बीमारी है?",
+    "cancel": "रद्द करें",
+    "send": "भेजें →",
+    "analyzing": "विश्लेषण...",
+    "uploadingStatus": "तस्वीर भेजी जा रही है...",
+    "analyzingStatus": "AI विश्लेषण कर रहा है...",
+    "uploadSuccess": "तस्वीर का विश्लेषण हो गया! ✅",
+    "invalidType": "केवल JPEG, PNG, WEBP फाइलें अपलोड करें।",
+    "maxSize": "फाइल बहुत बड़ी है ({{size}}MB)। अधिकतम {{max}}MB।",
+    "analysisFailed": "तस्वीर विश्लेषण विफल: {{detail}}"
+  },
+  "location": {
+    "placeholder": "अपना जिला (जैसे: वलसाड)",
+    "hint": "मौसम की जानकारी के लिए"
+  },
+  "domain": {
+    "agriculture": "🌾 कृषि",
+    "banking": "🏦 बैंकिंग",
+    "government": "📋 योजना"
+  },
+  "typing": {
+    "thinking": "सोच रहे हैं..."
+  },
+  "message": {
+    "readAloudAria": "जोर से पढ़ें",
+    "uploadedAlt": "अपलोड किया गया",
+    "translated": "अनुवादित"
+  },
+  "translated": {
+    "badge": "अनुवादित"
+  },
+  "status": {
+    "sending": "भेजा जा रहा है..."
+  },
+  "whatsapp": {
+    "title": "WhatsApp भेजें",
+    "numberPlaceholder": "फोन नंबर (जैसे 9199xxxxxxx)",
+    "messagePlaceholder": "भेजने के लिए संदेश टाइप करें",
+    "sendButton": "WhatsApp भेजें",
+    "numberRequired": "कृपया व्हाट्सएप नंबर दर्ज करें।",
+    "sentSuccess": "सफलता: संदेश भेज दिया गया।",
+    "sendFailed": "व्हाट्सएप भेजने में त्रुटि।"
+  },
+  "toast": {
+    "chatCleared": "चैट साफ कर दी गई",
+    "newConversation": "नई बातचीत शुरू हो गई"
+  },
+  "error": {
+    "serverDown": "सर्वर से जुड़ नहीं पाए। दोबारा कोशिश करें।",
+    "serviceUnavailable": "सेवा अभी उपलब्ध नहीं है।",
+    "timeout": "सर्वर से जवाब आने में ज़्यादा समय लग रहा है। कृपया दोबारा प्रयास करें।",
+    "unknown": "अज्ञात त्रुटि।",
+    "sendMessageFailed": "संदेश भेजने में त्रुटि।",
+    "voiceRecognitionFailed": "आवाज पहचान विफल। कृपया दोबारा प्रयास करें।",
+    "voicePlaybackFailed": "ऑडियो चलाने में समस्या।",
+    "ttsFailed": "टेक्स्ट-टू-स्पीच विफल। कृपया दोबारा प्रयास करें।",
+    "historyLoadFailed": "चैट इतिहास प्राप्त करने में त्रुटि।",
+    "clearHistoryFailed": "चैट साफ करने में त्रुटि।",
+    "imageAnalyzeFailed": "तस्वीर भेजने में त्रुटि।",
+    "microphonePermissionDenied": "माइक की अनुमति नहीं मिली। कृपया ब्राउज़र सेटिंग्स में अनुमति दें।",
+    "microphoneNotFound": "माइक नहीं मिला। कृपया माइक कनेक्ट करें और फिर प्रयास करें।",
+    "recordingError": "रिकॉर्डिंग में समस्या। कृपया दोबारा प्रयास करें।",
+    "serverTimedOut": "सर्वर से जवाब आने में समय लग रहा है। कृपया बाद में प्रयास करें।"
+  }
+}

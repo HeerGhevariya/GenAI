@@ -1,6 +1,7 @@
 import React from "react";
 import { FaVolumeUp } from "react-icons/fa";
 import { motion } from "framer-motion";
+import { useTranslation } from "react-i18next";
 import DomainBadge from "./DomainBadge";
 import { formatTimestamp } from "../utils/helpers";
 import { cn } from "../utils/cn";
@@ -13,6 +14,9 @@ interface MessageBubbleProps {
 }
 
 const MessageBubble: React.FC<MessageBubbleProps> = ({ message, onSpeak, isSpeaking }) => {
+  const { t } = useTranslation();
+  const translatedMessage = (message as Message & { translated?: boolean }).translated ?? false;
+
   if (message.role === "error") {
     return (
       <motion.div
@@ -48,7 +52,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, onSpeak, isSpeak
               {message.imagePreviewUrl && (
                 <img
                   src={message.imagePreviewUrl}
-                  alt="Uploaded"
+                  alt={t("message.uploadedAlt")}
                   className="w-full max-h-48 object-contain rounded-xl mb-2 bg-white/10"
                 />
               )}
@@ -94,6 +98,11 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, onSpeak, isSpeak
                   {message.language}
                 </span>
               )}
+              {translatedMessage && (
+                <span className="text-2xs bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full border border-emerald-200">
+                  {t("translated.badge")}
+                </span>
+              )}
               <span className="text-2xs text-gray-400">{formatTimestamp(message.timestamp)}</span>
             </div>
             <motion.button
@@ -106,7 +115,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, onSpeak, isSpeak
                   ? "bg-primary-600 text-white shadow-glow"
                   : "bg-primary-50 text-primary-600 hover:bg-primary-100"
               )}
-              aria-label="Read aloud / जोर से पढ़ें"
+              aria-label={t("message.readAloudAria")}
             >
               {isSpeaking ? (
                 <motion.div

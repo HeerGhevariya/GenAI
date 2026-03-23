@@ -1,8 +1,7 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { useInView } from "react-intersection-observer";
-import { QUICK_PROMPTS, DOMAINS } from "../config";
-import { getGreeting } from "../utils/helpers";
+import { useTranslation } from "react-i18next";
 import { cn } from "../utils/cn";
 
 interface WelcomeScreenProps {
@@ -30,10 +29,63 @@ const itemVariants = {
 };
 
 const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onSelectPrompt }) => {
+  const { t } = useTranslation();
   const { ref } = useInView({
     triggerOnce: true,
     threshold: 0.1
   });
+
+  const hour = new Date().getHours();
+  const greetingKey =
+    hour >= 6 && hour < 12
+      ? "welcome.morning"
+      : hour >= 12 && hour < 17
+      ? "welcome.afternoon"
+      : hour >= 17 && hour < 21
+      ? "welcome.evening"
+      : "welcome.night";
+
+  const cards = [
+    {
+      bg: "bg-agri-gradient",
+      icon: "🌾",
+      title: t("cards.krishiTitle"),
+      sub: t("cards.krishiSub"),
+      subColor: "text-green-200"
+    },
+    {
+      bg: "bg-bank-gradient",
+      icon: "🏦",
+      title: t("cards.bankingTitle"),
+      sub: t("cards.bankingSub"),
+      subColor: "text-blue-200"
+    },
+    {
+      bg: "bg-govt-gradient",
+      icon: "📋",
+      title: t("cards.yojanaTitle"),
+      sub: t("cards.yojanaSub"),
+      subColor: "text-orange-200"
+    }
+  ];
+
+  const quickPrompts = [
+    { text: t("quickask.prompt1Text"), label: t("quickask.prompt1Label"), domain: "agriculture" },
+    { text: t("quickask.prompt2Text"), label: t("quickask.prompt2Label"), domain: "agriculture" },
+    { text: t("quickask.prompt3Text"), label: t("quickask.prompt3Label"), domain: "banking" },
+    { text: t("quickask.prompt4Text"), label: t("quickask.prompt4Label"), domain: "banking" },
+    { text: t("quickask.prompt5Text"), label: t("quickask.prompt5Label"), domain: "government" },
+    { text: t("quickask.prompt6Text"), label: t("quickask.prompt6Label"), domain: "government" },
+    { text: t("quickask.prompt7Text"), label: t("quickask.prompt7Label"), domain: "government" },
+    { text: t("quickask.prompt8Text"), label: t("quickask.prompt8Label"), domain: "banking" }
+  ] as const;
+
+  const domainIcons: Record<string, string> = {
+    agriculture: "🌾",
+    banking: "🏦",
+    government: "📋",
+    general: "💬"
+  };
 
   return (
     <div ref={ref} className="h-full chat-scroll">
@@ -51,36 +103,14 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onSelectPrompt }) => {
           >
             🌾
           </motion.div>
-          <h1 className="text-xl font-semibold text-primary-800 mb-1">{getGreeting()}</h1>
-          <p className="text-sm text-gray-500">Namaste! I am your Rural Assistant</p>
+          <h1 className="text-xl font-semibold text-primary-800 mb-1">{t(greetingKey)}</h1>
+          <p className="text-sm text-gray-500">{t("welcome.subtitle")}</p>
           <div className="mt-3 mx-auto w-16 h-0.5 bg-primary-100 rounded-full" />
         </motion.div>
 
         <motion.div variants={itemVariants}>
           <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-none snap-x snap-mandatory sm:overflow-visible sm:snap-none sm:justify-center">
-            {[
-              {
-                bg: "bg-agri-gradient",
-                icon: "🌾",
-                title: "Krishi",
-                sub: "फसल • मौसम • बीमारी",
-                subColor: "text-green-200"
-              },
-              {
-                bg: "bg-bank-gradient",
-                icon: "🏦",
-                title: "Banking",
-                sub: "UPI • ATM • Fraud",
-                subColor: "text-blue-200"
-              },
-              {
-                bg: "bg-govt-gradient",
-                icon: "📋",
-                title: "Yojana",
-                sub: "PM Kisan • Ration",
-                subColor: "text-orange-200"
-              }
-            ].map((card, i) => (
+            {cards.map((card, i) => (
               <motion.div
                 key={i}
                 whileHover={{ y: -3, boxShadow: "0 8px 24px rgba(0,0,0,0.18)" }}
@@ -100,10 +130,9 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onSelectPrompt }) => {
         </motion.div>
 
         <motion.div variants={itemVariants}>
-          <p className="text-sm font-medium text-gray-500 mb-3">जल्दी पूछें 👇</p>
+          <p className="text-sm font-medium text-gray-500 mb-3">{t("quickask.label")}</p>
           <div className="grid grid-cols-2 gap-3">
-            {QUICK_PROMPTS.map((prompt, i) => {
-              const domain = DOMAINS[prompt.domain];
+            {quickPrompts.map((prompt, i) => {
               const borderColors: Record<string, string> = {
                 agriculture: "border-primary-300 hover:border-primary-500",
                 banking: "border-blue-200 hover:border-blue-400",
@@ -133,7 +162,7 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onSelectPrompt }) => {
                 >
                   <div className="flex items-start justify-between gap-1">
                     <div className="flex items-start gap-2">
-                      <span className="text-sm mt-0.5">{domain.icon}</span>
+                      <span className="text-sm mt-0.5">{domainIcons[prompt.domain]}</span>
                       <span className="text-sm text-gray-800 leading-snug">{prompt.label}</span>
                     </div>
                     <span className={cn("text-xs mt-0.5 flex-shrink-0", arrowColors[prompt.domain])}>

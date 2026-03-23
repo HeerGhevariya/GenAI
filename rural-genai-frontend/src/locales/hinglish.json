@@ -1,0 +1,140 @@
+{
+  "header": {
+    "appName": "Gramin Sahayak",
+    "subtitle": "Rural Assistant",
+    "live": "Live",
+    "offline": "Offline",
+    "backAria": "Back",
+    "homeAria": "Home",
+    "settingsAria": "Settings",
+    "clearAria": "Chat clear karo",
+    "clearConfirm": "Chat clear karein?",
+    "languageChanged": "Language {{language}} par set ho gayi ✓"
+  },
+  "language": {
+    "label": "Language",
+    "selectorAria": "Language select karo",
+    "en": "English",
+    "hi": "हिंदी",
+    "gu": "ગુજરાતી",
+    "hinglish": "Hinglish",
+    "native_en": "English",
+    "native_hi": "Hindi",
+    "native_gu": "Gujarati",
+    "native_hinglish": "Roman Hindi"
+  },
+  "welcome": {
+    "morning": "🌅 Suprabhat!",
+    "afternoon": "☀️ Namaste!",
+    "evening": "🌆 Shubh Sandhya!",
+    "night": "🌙 Shubh Raatri!",
+    "subtitle": "Namaste! Main aapka Rural Assistant hun"
+  },
+  "cards": {
+    "krishiTitle": "Krishi",
+    "krishiSub": "Fasal • Mausam • Bimari",
+    "bankingTitle": "Banking",
+    "bankingSub": "UPI • ATM • Fraud",
+    "yojanaTitle": "Yojana",
+    "yojanaSub": "PM Kisan • Ration"
+  },
+  "quickask": {
+    "label": "Jaldi poocho 👇",
+    "prompt1Label": "Fasal bimari",
+    "prompt2Label": "Mausam salah",
+    "prompt3Label": "UPI help",
+    "prompt4Label": "OTP safety",
+    "prompt5Label": "PM Kisan",
+    "prompt6Label": "Ration card",
+    "prompt7Label": "Sarkari yojana",
+    "prompt8Label": "Kisan loan",
+    "prompt1Text": "Meri fasal mein bimari hai",
+    "prompt2Text": "Aaj ka mausam kaisa hai kheti ke liye?",
+    "prompt3Text": "UPI se paise kaise bhejein?",
+    "prompt4Text": "OTP kisi ko dena chahiye?",
+    "prompt5Text": "PM Kisan yojana ke liye apply kaise karein?",
+    "prompt6Text": "Ration card kaise banaye?",
+    "prompt7Text": "Khedut ke liye sarkari yojana",
+    "prompt8Text": "Kisan loan kaise milega?"
+  },
+  "input": {
+    "placeholder": "Yahan type karo...",
+    "sendAria": "Send"
+  },
+  "voice": {
+    "speak": "Bolo",
+    "stop": "Roko",
+    "processing": "Sun rahe hain",
+    "aria": "Voice input"
+  },
+  "image": {
+    "label": "Photo",
+    "modalTitle": "Photo bhejo",
+    "uploadAria": "Photo upload karo",
+    "previewAlt": "Preview",
+    "questionLabel": "Sawal poocho (optional)",
+    "questionPlaceholder": "Jaise: is fasal mein kya bimari hai?",
+    "cancel": "Cancel",
+    "send": "Bhejo →",
+    "analyzing": "Analyze ho raha hai...",
+    "uploadingStatus": "Photo upload ho rahi hai...",
+    "analyzingStatus": "AI analyze kar raha hai...",
+    "uploadSuccess": "Photo analyze ho gayi! ✅",
+    "invalidType": "Sirf JPEG, PNG, WEBP files upload karo.",
+    "maxSize": "File bahut badi hai ({{size}}MB). Maximum {{max}}MB.",
+    "analysisFailed": "Image analyze nahi ho payi: {{detail}}"
+  },
+  "location": {
+    "placeholder": "Apna district (e.g. Valsad)",
+    "hint": "Weather advice ke liye"
+  },
+  "domain": {
+    "agriculture": "🌾 Krishi",
+    "banking": "🏦 Banking",
+    "government": "📋 Yojana"
+  },
+  "typing": {
+    "thinking": "Soch rahe hain..."
+  },
+  "message": {
+    "readAloudAria": "Jor se padho",
+    "uploadedAlt": "Uploaded",
+    "translated": "translated"
+  },
+  "translated": {
+    "badge": "translated"
+  },
+  "status": {
+    "sending": "Bheja ja raha hai..."
+  },
+  "whatsapp": {
+    "title": "WhatsApp bhejo",
+    "numberPlaceholder": "Phone number (e.g. 9199xxxxxxx)",
+    "messagePlaceholder": "Bhejne ke liye message type karo",
+    "sendButton": "WhatsApp bhejo",
+    "numberRequired": "Please WhatsApp number daalo.",
+    "sentSuccess": "Success: Message bhej diya gaya.",
+    "sendFailed": "WhatsApp bhejne mein error."
+  },
+  "toast": {
+    "chatCleared": "Chat clear ho gayi",
+    "newConversation": "Nayi conversation shuru ho gayi"
+  },
+  "error": {
+    "serverDown": "Server se connect nahi ho paya. Dobara try karo.",
+    "serviceUnavailable": "Service abhi available nahi hai.",
+    "timeout": "Server response mein zyada time lag raha hai. Dobara try karo.",
+    "unknown": "Unknown error aaya.",
+    "sendMessageFailed": "Message bhejne mein error.",
+    "voiceRecognitionFailed": "Voice recognition fail ho gayi. Dobara try karo.",
+    "voicePlaybackFailed": "Audio chalane mein problem.",
+    "ttsFailed": "Text-to-speech fail ho gaya. Dobara try karo.",
+    "historyLoadFailed": "Chat history load nahi hui.",
+    "clearHistoryFailed": "Chat clear nahi hui.",
+    "imageAnalyzeFailed": "Image analyze karne mein error.",
+    "microphonePermissionDenied": "Microphone permission nahi mili. Browser settings mein allow karo.",
+    "microphoneNotFound": "Microphone nahi mila. Microphone connect karke dobara try karo.",
+    "recordingError": "Recording mein problem. Dobara try karo.",
+    "serverTimedOut": "Server response mein delay hai. Thodi der baad try karo."
+  }
+}

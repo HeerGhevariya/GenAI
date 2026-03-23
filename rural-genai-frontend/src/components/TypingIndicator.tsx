@@ -1,8 +1,12 @@
 import React from "react";
 import { motion } from "framer-motion";
+import { useTranslation } from "react-i18next";
 
-const TypingIndicator: React.FC = () => (
-  <div className="flex items-end gap-2 px-2 mb-1">
+const TypingIndicator: React.FC = () => {
+  const { t } = useTranslation();
+
+  return (
+    <div className="flex items-end gap-2 px-2 mb-1">
     <div
       className="w-8 h-8 rounded-full bg-primary-800
                  flex items-center justify-center
@@ -33,9 +37,10 @@ const TypingIndicator: React.FC = () => (
           className="w-2 h-2 bg-primary-400 rounded-full"
         />
       ))}
-      <span className="text-xs text-gray-400 ml-1">सोच रहे हैं...</span>
+      <span className="text-xs text-gray-400 ml-1">{t("typing.thinking")}</span>
     </motion.div>
-  </div>
-);
+    </div>
+  );
+};
 
 export default React.memo(TypingIndicator);

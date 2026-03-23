@@ -8,6 +8,7 @@ import React, {
 import { motion } from "framer-motion";
 import { useDebounce } from "react-use";
 import { FaPaperPlane } from "react-icons/fa";
+import { useTranslation } from "react-i18next";
 import VoiceButton from "./VoiceButton";
 import { cn } from "../utils/cn";
 import type { DomainType, LanguageCode } from "../types";
@@ -40,6 +41,7 @@ const InputBar: React.FC<InputBarProps> = ({
   onImageAnalysis,
   onImageError
 }) => {
+  const { t } = useTranslation();
   const [inputText, setInputText] = useState<string>("");
   const [debouncedInput, setDebouncedInput] = useState<string>("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -133,7 +135,7 @@ const InputBar: React.FC<InputBarProps> = ({
             value={inputText}
             onChange={handleChange}
             onKeyDown={handleKeyDown}
-            placeholder="यहाँ टाइप करें... Type here..."
+            placeholder={t("input.placeholder")}
             rows={1}
             className={cn(
               "w-full resize-none bg-primary-50",
@@ -159,7 +161,7 @@ const InputBar: React.FC<InputBarProps> = ({
               ? "btn-primary"
               : "bg-gray-100 text-gray-400 cursor-not-allowed"
           )}
-          aria-label="Send / भेजें"
+          aria-label={t("input.sendAria")}
         >
           {isLoading ? (
             <motion.div

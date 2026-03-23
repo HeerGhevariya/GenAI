@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback } from "react";
+import i18next from "i18next";
 import { transcribeAudio, speakText as apiSpeakText } from "../utils/api";
 import { playAudioBlob } from "../utils/helpers";
 import type {
@@ -80,7 +81,7 @@ const useVoice = (): UseVoiceReturn => {
 
       mediaRecorder.onerror = (event: Event): void => {
         console.error("MediaRecorder error:", event);
-        setError("रिकॉर्डिंग में समस्या। / રેકોર્ડિંગમાં સમસ્યા। / Recording error. Please try again.");
+        setError(i18next.t("error.recordingError"));
         setIsRecording(false);
         setVoiceState("idle");
       };
@@ -98,12 +99,10 @@ const useVoice = (): UseVoiceReturn => {
           err.name === "PermissionDeniedError"
         ) {
           setError(
-            "माइक की अनुमति नहीं मिली। / માઇક્રોફોનની પરવાનગી મળી નથી। / Microphone permission denied. Please allow microphone access in browser settings."
+            i18next.t("error.microphonePermissionDenied")
           );
         } else if (err.name === "NotFoundError") {
-          setError(
-            "माइक नहीं मिला। / માઇક્રોફોન મળ્યો નથી। / Microphone not found. Please connect a microphone and try again."
-          );
+          setError(i18next.t("error.microphoneNotFound"));
         } else {
           setError(`Microphone error: ${err.message}`);
         }
@@ -147,7 +146,7 @@ const useVoice = (): UseVoiceReturn => {
         console.error("Transcription error:", err);
 
         let errorMsg =
-          "आवाज पहचान विफल। / અવાજ ઓળખ નિષ્ફળ. / Voice recognition failed. Please try again.";
+          i18next.t("error.voiceRecognitionFailed");
 
         if (err && typeof err === "object" && "response" in err) {
           const axiosErr = err as { response?: { data?: { detail?: string } } };
@@ -189,12 +188,12 @@ const useVoice = (): UseVoiceReturn => {
         audio.onerror = (): void => {
           setIsSpeaking(false);
           currentAudioRef.current = null;
-          setError("ऑडियो चलाने में समस्या। / ઓડિયો ચલાવવામાં સમસ્યા. / Audio playback failed.");
+          setError(i18next.t("error.voicePlaybackFailed"));
         };
       } catch (err: unknown) {
         console.error("TTS error:", err);
         setIsSpeaking(false);
-        setError("टेक्स्ट-टू-स्पीच विफल। / ટેક્સ્ટ-ટુ-સ્પીચ નિષ્ફળ. / Text-to-speech failed. Please try again.");
+        setError(i18next.t("error.ttsFailed"));
       }
     },
     []

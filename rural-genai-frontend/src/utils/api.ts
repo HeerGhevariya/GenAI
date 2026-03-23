@@ -1,4 +1,5 @@
 import axios from "axios";
+import i18next from "i18next";
 import { API_BASE_URL } from "../config";
 import type {
   ChatResponse,
@@ -7,7 +8,10 @@ import type {
   VoiceTranscribeResponse,
   HistoryMessage,
   HealthResponse,
+  SessionPreview,
 } from "../types";
+
+const GRAMIN_SESSIONS_KEY = "gramin_sessions";
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -20,23 +24,21 @@ apiClient.interceptors.response.use(
     if (axios.isAxiosError(error)) {
       if (error.code === "ECONNABORTED") {
         return Promise.reject(
-          new Error(
-            "सर्वर से जवाब आने में ज़्यादा समय लग रहा है। कृपया दोबारा प्रयास करें। / Server response timed out. Please try again."
-          )
+          new Error(i18next.t("error.timeout"))
         );
       }
 
       const message =
         (error.response?.data as Record<string, string> | undefined)?.detail ??
         (error.response?.status === 503
-          ? "सेवा अभी उपलब्ध नहीं है। कृपया थोड़ी देर बाद प्रयास करें। / Service is temporarily unavailable."
+          ? i18next.t("error.serviceUnavailable")
           : undefined) ??
         error.message ??
-        "सर्वर से कनेक्ट नहीं हो पा रहा। / Cannot connect to server.";
+        i18next.t("error.serverDown");
       return Promise.reject(new Error(message));
     }
     return Promise.reject(
-      new Error("अज्ञात त्रुटि। / An unknown error occurred.")
+      new Error(i18next.t("error.unknown"))
     );
   }
 );
@@ -64,9 +66,7 @@ export async function sendMessage(
   } catch (error) {
     throw error instanceof Error
       ? error
-      : new Error(
-          "संदेश भेजने में त्रुटि। / Failed to send message."
-        );
+      : new Error(i18next.t("error.sendMessageFailed"));
   }
 }
 
@@ -106,9 +106,7 @@ export async function transcribeAudio(
   } catch (error) {
     throw error instanceof Error
       ? error
-      : new Error(
-          "आवाज़ पहचान विफल। / Voice recognition failed."
-        );
+      : new Error(i18next.t("error.voiceRecognitionFailed"));
   }
 }
 
@@ -129,7 +127,7 @@ export async function speakText(
   } catch (error) {
     throw error instanceof Error
       ? error
-      : new Error("आवाज़ चलाने में त्रुटि। / Failed to play audio.");
+      : new Error(i18next.t("error.voicePlaybackFailed"));
   }
 }
 
@@ -144,9 +142,7 @@ export async function getChatHistory(
   } catch (error) {
     throw error instanceof Error
       ? error
-      : new Error(
-          "चैट इतिहास प्राप्त करने में त्रुटि। / Failed to load chat history."
-        );
+      : new Error(i18next.t("error.historyLoadFailed"));
   }
 }
 
@@ -156,9 +152,58 @@ export async function clearHistory(sessionId: string): Promise<void> {
   } catch (error) {
     throw error instanceof Error
       ? error
-      : new Error(
-          "चैट साफ करने में त्रुटि। / Failed to clear chat history."
-        );
+      : new Error(i18next.t("error.clearHistoryFailed"));
+  }
+}
+
+export function getAllSessions(): SessionPreview[] {
+  const raw = localStorage.getItem(GRAMIN_SESSIONS_KEY);
+  if (!raw) {
+    return [];
+  }
+
+  try {
+    const parsed = JSON.parse(raw) as SessionPreview[];
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+
+    return parsed
+      .filter((item) => Boolean(item?.sessionId))
+      .map((item) => ({
+        sessionId: item.sessionId,
+        title: item.title || "New Conversation / नई बातचीत",
+        domain: item.domain || "general",
+        timestamp: item.timestamp || new Date(0).toISOString(),
+        messageCount: Number.isFinite(item.messageCount) ? item.messageCount : 0,
+        isActive: Boolean(item.isActive),
+      }))
+      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+      .slice(0, 50);
+  } catch {
+    return [];
+  }
+}
+
+export async function deleteSession(sessionId: string): Promise<void> {
+  try {
+    await apiClient.delete(`/history/${sessionId}`);
+  } catch (error) {
+    throw error instanceof Error
+      ? error
+      : new Error(i18next.t("error.clearHistoryFailed"));
+  }
+}
+
+export async function getSessionPreview(sessionId: string): Promise<HistoryMessage | null> {
+  try {
+    const response = await apiClient.get<HistoryMessage[]>(`/history/${sessionId}`, {
+      params: { limit: 1 },
+    });
+    const first = response.data[0];
+    return first ?? null;
+  } catch {
+    return null;
   }
 }
 
@@ -175,7 +220,7 @@ export async function sendWhatsAppMessage(
   } catch (error) {
     throw error instanceof Error
       ? error
-      : new Error("व्हाट्सएप भेजने में त्रुटि। / Failed to send WhatsApp message.");
+      : new Error(i18next.t("whatsapp.sendFailed"));
   }
 }
 
@@ -186,7 +231,7 @@ export async function checkHealth(): Promise<HealthResponse> {
   } catch (error) {
     throw error instanceof Error
       ? error
-      : new Error("सर्वर ऑफलाइन है। / Server is offline.");
+      : new Error(i18next.t("error.serverDown"));
   }
 }
 
@@ -219,6 +264,6 @@ export async function analyzeImage(
   } catch (error) {
     throw error instanceof Error
       ? error
-      : new Error("तस्वीर भेजने में त्रुटि। / Failed to analyze image.");
+      : new Error(i18next.t("error.imageAnalyzeFailed"));
   }
 }

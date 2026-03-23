@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "../utils/cn";
 import type { DomainType } from "../types";
 
@@ -9,19 +10,20 @@ interface DomainBadgeProps {
 const config = {
   agriculture: {
     class: "domain-badge-agri",
-    label: "🌾 Krishi"
+    key: "domain.agriculture"
   },
   banking: {
     class: "domain-badge-bank",
-    label: "🏦 Banking"
+    key: "domain.banking"
   },
   government: {
     class: "domain-badge-govt",
-    label: "📋 Yojana"
+    key: "domain.government"
   }
 };
 
 const DomainBadge: React.FC<DomainBadgeProps> = ({ domain }) => {
+  const { t } = useTranslation();
   if (!domain || domain === "general") {
     return null;
   }
@@ -31,7 +33,7 @@ const DomainBadge: React.FC<DomainBadgeProps> = ({ domain }) => {
     return null;
   }
 
-  return <span className={cn(item.class)}>{item.label}</span>;
+  return <span className={cn(item.class)}>{t(item.key)}</span>;
 };
 
 export default React.memo(DomainBadge);

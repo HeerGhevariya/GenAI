@@ -1,15 +1,17 @@
 import React, { useState, useCallback, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import toast from "react-hot-toast";
+import { useTranslation } from "react-i18next";
 import Header from "./components/Header";
 import ChatWindow from "./components/ChatWindow";
 import InputBar from "./components/InputBar";
-import LanguageSelector from "./components/LanguageSelector";
 import LocationInput from "./components/LocationInput";
-import { useChat } from "./hooks/useChat";
+import ConversationSidebar from "./components/ConversationSidebar";
+import { useChat, getOriginalAssistantContent } from "./hooks/useChat";
+import { useConversationHistory } from "./hooks/useConversationHistory";
 import useVoice from "./hooks/useVoice";
-import { sendWhatsAppMessage } from "./utils/api";
-import type { LanguageCode } from "./types";
+import { getChatHistory, sendWhatsAppMessage } from "./utils/api";
+import type { HistoryMessage, LanguageCode, Message } from "./types";
 
 const App: React.FC = () => {
   const {
@@ -23,14 +25,28 @@ const App: React.FC = () => {
     addErrorMessage,
     goBack,
     clearChat,
+    setSessionId,
+    setMessages,
     setLanguage,
     setLocation
   } = useChat();
+  const { t } = useTranslation();
 
   const { speakText, isSpeaking, stopSpeaking } = useVoice();
 
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
+  const [isHistoryOpen, setIsHistoryOpen] = useState<boolean>(false);
+
+  const {
+    sessions,
+    currentSessionId,
+    setCurrentSessionId,
+    loadSession,
+    deleteSession,
+    createNewSession,
+    upsertFromMessages,
+  } = useConversationHistory();
 
   const [whatsappNumber, setWhatsappNumber] = useState<string>("919924358593");
   const [whatsappMessage, setWhatsappMessage] = useState<string>("");
@@ -49,6 +65,9 @@ const App: React.FC = () => {
       const msg = messages.find((m) => m.content === text && m.role === "assistant");
       if (msg) {
         setSpeakingMessageId(msg.id);
+        const originalText = getOriginalAssistantContent(msg.id, text);
+        await speakText(originalText, originalText === text ? lang : "en");
+        return;
       }
       await speakText(text, lang);
     },
@@ -64,14 +83,18 @@ const App: React.FC = () => {
     [setLanguage]
   );
 
-  const handleClearChat = useCallback((): void => {
-    const confirmed = window.confirm("क्या आप पक्का चैट साफ करना चाहते हैं?\nClear chat?");
+  const handleClearChat = useCallback(async (): Promise<void> => {
+    const confirmed = window.confirm(t("header.clearConfirm"));
     if (confirmed) {
       stopSpeaking();
-      void clearChat();
-      toast.success("चैट साफ कर दी गई");
+      await clearChat();
+      const nextSession = localStorage.getItem("rural_genai_session");
+      if (nextSession) {
+        setCurrentSessionId(nextSession);
+      }
+      toast.success(t("toast.chatCleared"));
     }
-  }, [clearChat, stopSpeaking]);
+  }, [clearChat, setCurrentSessionId, stopSpeaking, t]);
 
   const handleSelectPrompt = useCallback(
     (text: string): void => {
@@ -103,12 +126,79 @@ const App: React.FC = () => {
     stopSpeaking();
     setIsSettingsOpen(false);
     await clearChat();
-    toast.success("नई बातचीत शुरू हो गई");
-  }, [clearChat, isLoading, stopSpeaking]);
+    const nextSession = localStorage.getItem("rural_genai_session");
+    if (nextSession) {
+      setCurrentSessionId(nextSession);
+    }
+    toast.success(t("toast.newConversation"));
+  }, [clearChat, isLoading, setCurrentSessionId, stopSpeaking, t]);
 
   const handleToggleSettings = useCallback((): void => {
     setIsSettingsOpen((prev) => !prev);
   }, []);
+
+  const handleToggleHistory = useCallback((): void => {
+    setIsHistoryOpen((prev) => !prev);
+  }, []);
+
+  const mapHistoryToMessage = useCallback((item: HistoryMessage, index: number): Message => {
+    const idSuffix = item.role || "msg";
+    return {
+      id: `${item.timestamp || Date.now().toString()}-${index}-${idSuffix}`,
+      role: item.role,
+      content: item.content,
+      timestamp: item.timestamp || new Date().toISOString(),
+      language: item.language ?? "en",
+      domain: item.domain ?? "general",
+    };
+  }, []);
+
+  const handleSelectSession = useCallback(
+    async (nextSessionId: string): Promise<void> => {
+      try {
+        stopSpeaking();
+        await loadSession(nextSessionId);
+        const history = await getChatHistory(nextSessionId);
+        const mapped = history.map(mapHistoryToMessage);
+        setSessionId(nextSessionId);
+        setMessages(mapped);
+        setIsHistoryOpen(false);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : t("error.historyLoadFailed");
+        toast.error(message);
+      }
+    },
+    [loadSession, mapHistoryToMessage, setMessages, setSessionId, stopSpeaking, t]
+  );
+
+  const handleDeleteSession = useCallback(
+    async (targetSessionId: string): Promise<void> => {
+      try {
+        await deleteSession(targetSessionId);
+        if (targetSessionId !== sessionId) {
+          return;
+        }
+
+        const nextSessionId = createNewSession();
+        setSessionId(nextSessionId);
+        setMessages([]);
+        setIsHistoryOpen(false);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : t("error.clearHistoryFailed");
+        toast.error(message);
+      }
+    },
+    [createNewSession, deleteSession, sessionId, setMessages, setSessionId, t]
+  );
+
+  const handleNewConversation = useCallback((): void => {
+    stopSpeaking();
+    const nextSessionId = createNewSession();
+    setSessionId(nextSessionId);
+    setMessages([]);
+    setIsHistoryOpen(false);
+    toast.success("नई बातचीत शुरू / Started a new chat");
+  }, [createNewSession, setMessages, setSessionId, stopSpeaking]);
 
   const handleWhatsappNumberChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>): void => {
@@ -131,30 +221,53 @@ const App: React.FC = () => {
       "Hello from Rural GenAI";
 
     if (!whatsappNumber.trim()) {
-      const message = "कृपया व्हाट्सएप नंबर दर्ज करें। / Please enter WhatsApp number.";
+      const message = t("whatsapp.numberRequired");
       setWhatsappStatus(message);
       toast.error(message);
       return;
     }
 
-    setWhatsappStatus("भेजा जा रहा है... / Sending...");
+    setWhatsappStatus(t("status.sending"));
     try {
       await sendWhatsAppMessage(whatsappNumber.trim(), textToSend);
-      const successMessage = "सफलता: संदेश भेज दिया गया। / Sent successfully.";
+      const successMessage = t("whatsapp.sentSuccess");
       setWhatsappStatus(successMessage);
       toast.success(successMessage);
     } catch (err) {
       const failureMessage =
         err instanceof Error
           ? err.message
-          : "व्हाट्सएप भेजने में त्रुटि। / Failed to send WhatsApp message.";
+          : t("whatsapp.sendFailed");
       setWhatsappStatus(failureMessage);
       toast.error(failureMessage, { duration: 4000 });
     }
-  }, [whatsappMessage, whatsappNumber, messages]);
+  }, [messages, t, whatsappMessage, whatsappNumber]);
+
+  useEffect(() => {
+    if (currentSessionId !== sessionId) {
+      setCurrentSessionId(sessionId);
+    }
+  }, [currentSessionId, sessionId, setCurrentSessionId]);
+
+  useEffect(() => {
+    void upsertFromMessages(sessionId, messages);
+  }, [messages, sessionId, upsertFromMessages]);
 
   return (
     <div className="h-screen min-h-0 flex flex-col overflow-hidden bg-chat-bg">
+      <ConversationSidebar
+        isOpen={isHistoryOpen}
+        onClose={() => setIsHistoryOpen(false)}
+        onSelectSession={handleSelectSession}
+        currentSessionId={sessionId}
+        onNewConversation={handleNewConversation}
+        sessions={sessions.map((item) => ({
+          ...item,
+          isActive: item.sessionId === sessionId,
+        }))}
+        onDeleteSession={handleDeleteSession}
+      />
+
       <Header
         onBack={handleBack}
         onHome={() => {
@@ -162,7 +275,9 @@ const App: React.FC = () => {
         }}
         onClearChat={handleClearChat}
         onToggleSettings={handleToggleSettings}
+        onToggleHistory={handleToggleHistory}
         isSettingsOpen={isSettingsOpen}
+        isHistoryOpen={isHistoryOpen}
         canGoBack={messages.length > 0}
         canGoHome={messages.length > 0}
         isBusy={isLoading}
@@ -179,23 +294,22 @@ const App: React.FC = () => {
             transition={{ duration: 0.25, ease: "easeInOut" }}
             className="overflow-hidden bg-white border-b border-primary-50 z-40 shadow-sm"
           >
-            <LanguageSelector selectedLanguage={language} onChange={setLanguage} />
             <LocationInput location={location} onChange={setLocation} />
 
             <div className="px-4 pb-4 border-t border-primary-50 pt-3">
-              <h2 className="font-semibold text-sm mb-2 text-gray-700">WhatsApp भेजें / Send WhatsApp</h2>
+              <h2 className="font-semibold text-sm mb-2 text-gray-700">{t("whatsapp.title")}</h2>
               <div className="space-y-2">
                 <input
                   type="text"
                   value={whatsappNumber}
                   onChange={handleWhatsappNumberChange}
-                  placeholder="Phone number (e.g. 9199xxxxxxx)"
+                  placeholder={t("whatsapp.numberPlaceholder")}
                   className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm input-focus"
                 />
                 <textarea
                   value={whatsappMessage}
                   onChange={handleWhatsappMessageChange}
-                  placeholder="भेजने के लिए संदेश टाइप करें / Type message to send"
+                  placeholder={t("whatsapp.messagePlaceholder")}
                   rows={3}
                   className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm input-focus"
                 />
@@ -203,7 +317,7 @@ const App: React.FC = () => {
                   onClick={() => void handleSendWhatsApp()}
                   className="w-full btn-primary h-11 text-sm"
                 >
-                  WhatsApp भेजें / Send WhatsApp
+                  {t("whatsapp.sendButton")}
                 </button>
                 {whatsappStatus && <p className="text-sm text-gray-600">{whatsappStatus}</p>}
               </div>
