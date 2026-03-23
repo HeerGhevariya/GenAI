@@ -107,15 +107,6 @@
   "status": {
     "sending": "Bheja ja raha hai..."
   },
-  "whatsapp": {
-    "title": "WhatsApp bhejo",
-    "numberPlaceholder": "Phone number (e.g. 9199xxxxxxx)",
-    "messagePlaceholder": "Bhejne ke liye message type karo",
-    "sendButton": "WhatsApp bhejo",
-    "numberRequired": "Please WhatsApp number daalo.",
-    "sentSuccess": "Success: Message bhej diya gaya.",
-    "sendFailed": "WhatsApp bhejne mein error."
-  },
   "toast": {
     "chatCleared": "Chat clear ho gayi",
     "newConversation": "Nayi conversation shuru ho gayi"

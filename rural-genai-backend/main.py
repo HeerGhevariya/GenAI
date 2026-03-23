@@ -3,9 +3,11 @@ load_dotenv(override=True)
 
 import os
 _key = os.getenv("NVIDIA_API_KEY", "")
+_gemini_key = os.getenv("GEMINI_API_KEY", "")
 print(f"\n{'='*60}")
 print(f"🚀 Gramin Sahayak Backend Starting...")
 print(f"🔑 NVIDIA_API_KEY: {'✅ ' + _key[:15] + '...' if _key else '❌ NOT FOUND'}")
+print(f"🔑 GEMINI_API_KEY: {'✅ ' + _gemini_key[:15] + '...' if _gemini_key else '⚠️ Not set (using current configured model)'}")
 print(f"🍃 MongoDB: {os.getenv('DATABASE_URL', 'mongodb://localhost:27017/')}")
 print(f"🌤️  Weather: {'✅ Set' if os.getenv('OPENWEATHER_API_KEY') else '⚠️ Not set'}")
 print(f"{'='*60}\n")
@@ -23,6 +25,7 @@ from database.db import init_db, close_db
 from routes import chat, voice, history
 from routes.image import router as image_router
 from routes.prices import router as prices_router
+from whatsapp import session as whatsapp_session
 from whatsapp.webhook import router as whatsapp_router
 
 
@@ -42,6 +45,7 @@ app = FastAPI(
 @app.on_event("startup")
 async def startup():
     await init_db()
+    await whatsapp_session.ensure_session_store_ready()
 
 
 @app.on_event("shutdown")

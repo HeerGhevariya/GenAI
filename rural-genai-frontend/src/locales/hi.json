@@ -107,15 +107,6 @@
   "status": {
     "sending": "भेजा जा रहा है..."
   },
-  "whatsapp": {
-    "title": "WhatsApp भेजें",
-    "numberPlaceholder": "फोन नंबर (जैसे 9199xxxxxxx)",
-    "messagePlaceholder": "भेजने के लिए संदेश टाइप करें",
-    "sendButton": "WhatsApp भेजें",
-    "numberRequired": "कृपया व्हाट्सएप नंबर दर्ज करें।",
-    "sentSuccess": "सफलता: संदेश भेज दिया गया।",
-    "sendFailed": "व्हाट्सएप भेजने में त्रुटि।"
-  },
   "toast": {
     "chatCleared": "चैट साफ कर दी गई",
     "newConversation": "नई बातचीत शुरू हो गई"

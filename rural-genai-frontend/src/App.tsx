@@ -12,7 +12,7 @@ import PricesButton from "./components/PricesButton";
 import { useChat, getOriginalAssistantContent } from "./hooks/useChat";
 import { useConversationHistory } from "./hooks/useConversationHistory";
 import useVoice from "./hooks/useVoice";
-import { getChatHistory, sendWhatsAppMessage } from "./utils/api";
+import { getChatHistory } from "./utils/api";
 import { getCommodities } from "./utils/pricesApi";
 import type { HistoryMessage, LanguageCode, Message } from "./types";
 
@@ -52,10 +52,6 @@ const App: React.FC = () => {
     createNewSession,
     upsertFromMessages,
   } = useConversationHistory();
-
-  const [whatsappNumber, setWhatsappNumber] = useState<string>("919924358593");
-  const [whatsappMessage, setWhatsappMessage] = useState<string>("");
-  const [whatsappStatus, setWhatsappStatus] = useState<string>("");
 
   useEffect(() => {
     if (!isSpeaking) {
@@ -218,49 +214,6 @@ const App: React.FC = () => {
     toast.success("नई बातचीत शुरू / Started a new chat");
   }, [createNewSession, setMessages, setSessionId, stopSpeaking]);
 
-  const handleWhatsappNumberChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>): void => {
-      setWhatsappNumber(e.target.value);
-    },
-    []
-  );
-
-  const handleWhatsappMessageChange = useCallback(
-    (e: React.ChangeEvent<HTMLTextAreaElement>): void => {
-      setWhatsappMessage(e.target.value);
-    },
-    []
-  );
-
-  const handleSendWhatsApp = useCallback(async (): Promise<void> => {
-    const textToSend =
-      whatsappMessage.trim() ||
-      messages.filter((m) => m.role === "assistant").reverse()[0]?.content ||
-      "Hello from Rural GenAI";
-
-    if (!whatsappNumber.trim()) {
-      const message = t("whatsapp.numberRequired");
-      setWhatsappStatus(message);
-      toast.error(message);
-      return;
-    }
-
-    setWhatsappStatus(t("status.sending"));
-    try {
-      await sendWhatsAppMessage(whatsappNumber.trim(), textToSend);
-      const successMessage = t("whatsapp.sentSuccess");
-      setWhatsappStatus(successMessage);
-      toast.success(successMessage);
-    } catch (err) {
-      const failureMessage =
-        err instanceof Error
-          ? err.message
-          : t("whatsapp.sendFailed");
-      setWhatsappStatus(failureMessage);
-      toast.error(failureMessage, { duration: 4000 });
-    }
-  }, [messages, t, whatsappMessage, whatsappNumber]);
-
   useEffect(() => {
     if (currentSessionId !== sessionId) {
       setCurrentSessionId(sessionId);
@@ -313,33 +266,6 @@ const App: React.FC = () => {
             className="overflow-hidden bg-white border-b border-primary-50 z-40 shadow-sm"
           >
             <LocationInput location={location} onChange={setLocation} />
-
-            <div className="px-4 pb-4 border-t border-primary-50 pt-3">
-              <h2 className="font-semibold text-sm mb-2 text-gray-700">{t("whatsapp.title")}</h2>
-              <div className="space-y-2">
-                <input
-                  type="text"
-                  value={whatsappNumber}
-                  onChange={handleWhatsappNumberChange}
-                  placeholder={t("whatsapp.numberPlaceholder")}
-                  className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm input-focus"
-                />
-                <textarea
-                  value={whatsappMessage}
-                  onChange={handleWhatsappMessageChange}
-                  placeholder={t("whatsapp.messagePlaceholder")}
-                  rows={3}
-                  className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm input-focus"
-                />
-                <button
-                  onClick={() => void handleSendWhatsApp()}
-                  className="w-full btn-primary h-11 text-sm"
-                >
-                  {t("whatsapp.sendButton")}
-                </button>
-                {whatsappStatus && <p className="text-sm text-gray-600">{whatsappStatus}</p>}
-              </div>
-            </div>
           </motion.div>
         )}
       </AnimatePresence>
