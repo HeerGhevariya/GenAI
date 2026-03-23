@@ -30,13 +30,13 @@ const useVoice = (): UseVoiceReturn => {
       "audio/ogg",
       "audio/mp4",
     ];
+
     for (const type of types) {
-      if (MediaRecorder.isTypeSupported(type)) {
-        console.log(`Using MIME type: ${type}`);
+      if (typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(type)) {
         return type;
       }
     }
-    console.log("Using default MIME type");
+
     return "";
   };
 
@@ -51,61 +51,47 @@ const useVoice = (): UseVoiceReturn => {
           sampleRate: { ideal: 48000 },
           sampleSize: { ideal: 16 },
           echoCancellation: true,
-          noiseSuppression: false,
+          noiseSuppression: true,
           autoGainControl: true,
         },
       });
 
       streamRef.current = stream;
 
-      const [audioTrack] = stream.getAudioTracks();
-      if (audioTrack) {
-        console.log("Input device label:", audioTrack.label);
-        console.log("Track settings:", audioTrack.getSettings());
-      }
-
       const mimeType = getBestMimeType();
       const options: MediaRecorderOptions = mimeType
         ? { mimeType, audioBitsPerSecond: 192000 }
         : { audioBitsPerSecond: 192000 };
 
-      const mediaRecorder = new MediaRecorder(stream, options);
-      mediaRecorderRef.current = mediaRecorder;
+      const recorder = new MediaRecorder(stream, options);
+      mediaRecorderRef.current = recorder;
 
-      mediaRecorder.ondataavailable = (event: BlobEvent): void => {
+      recorder.ondataavailable = (event: BlobEvent): void => {
         if (event.data && event.data.size > 0) {
           audioChunksRef.current.push(event.data);
-          console.log(`Audio chunk: ${event.data.size} bytes`);
         }
       };
 
-      mediaRecorder.onerror = (event: Event): void => {
-        console.error("MediaRecorder error:", event);
+      recorder.onerror = (): void => {
         setError(i18next.t("error.recordingError"));
         setIsRecording(false);
         setVoiceState("idle");
       };
 
-      mediaRecorder.start(1000);
+      recorder.start(1000);
       setIsRecording(true);
       setVoiceState("recording");
-      console.log("Recording started");
     } catch (err: unknown) {
-      console.error("getUserMedia error:", err);
-
       if (err instanceof Error) {
-        if (
-          err.name === "NotAllowedError" ||
-          err.name === "PermissionDeniedError"
-        ) {
-          setError(
-            i18next.t("error.microphonePermissionDenied")
-          );
+        if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
+          setError(i18next.t("error.microphonePermissionDenied"));
         } else if (err.name === "NotFoundError") {
           setError(i18next.t("error.microphoneNotFound"));
         } else {
-          setError(`Microphone error: ${err.message}`);
+          setError(err.message || i18next.t("error.recordingError"));
         }
+      } else {
+        setError(i18next.t("error.recordingError"));
       }
       setIsRecording(false);
       setVoiceState("idle");
@@ -115,7 +101,6 @@ const useVoice = (): UseVoiceReturn => {
   const stopRecording = useCallback((): void => {
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
       mediaRecorderRef.current.stop();
-      console.log("Recording stopped");
     }
 
     if (streamRef.current) {
@@ -136,26 +121,14 @@ const useVoice = (): UseVoiceReturn => {
       setVoiceState("processing");
       setError(null);
 
-      console.log(`Transcribing blob: ${blob.size} bytes, type: ${blob.type}`);
-
       try {
-        const result = await transcribeAudio(blob, language);
-        console.log("Transcription result:", result);
-        return result;
+        return await transcribeAudio(blob, language);
       } catch (err: unknown) {
-        console.error("Transcription error:", err);
-
-        let errorMsg =
-          i18next.t("error.voiceRecognitionFailed");
-
-        if (err && typeof err === "object" && "response" in err) {
-          const axiosErr = err as { response?: { data?: { detail?: string } } };
-          errorMsg = axiosErr.response?.data?.detail ?? errorMsg;
-        } else if (err instanceof Error) {
-          errorMsg = err.message;
+        let message = i18next.t("error.voiceRecognitionFailed");
+        if (err instanceof Error && err.message) {
+          message = err.message;
         }
-
-        setError(errorMsg);
+        setError(message);
         return null;
       } finally {
         setIsProcessing(false);
@@ -190,8 +163,7 @@ const useVoice = (): UseVoiceReturn => {
           currentAudioRef.current = null;
           setError(i18next.t("error.voicePlaybackFailed"));
         };
-      } catch (err: unknown) {
-        console.error("TTS error:", err);
+      } catch {
         setIsSpeaking(false);
         setError(i18next.t("error.ttsFailed"));
       }

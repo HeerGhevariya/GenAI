@@ -57,7 +57,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, onSpeak, isSpeak
                   className="w-full max-h-48 object-contain rounded-xl mb-2 bg-white/10"
                 />
               )}
-              <p className="leading-relaxed whitespace-pre-wrap break-words">{bubbleText}</p>
+              <p className="leading-relaxed whitespace-pre-wrap break-words">{message.content}</p>
             </div>
             <p className="text-2xs text-gray-400 text-right mt-1 px-1">{formatTimestamp(message.timestamp)}</p>
           </div>

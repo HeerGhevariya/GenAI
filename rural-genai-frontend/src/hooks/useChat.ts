@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import { sendMessage as apiSendMessage, clearHistory as apiClearHistory } from "../utils/api";
 import i18next from "i18next";
 import { generateSessionId } from "../utils/helpers";
-import { translateText, translateMessages } from "../utils/translate";
+import { translateText } from "../utils/translate";
 import { LANGUAGE_STORAGE_KEY } from "../i18n";
 import type { DomainType, Message, LanguageCode, UseChatReturn } from "../types";
 
@@ -104,15 +104,10 @@ export function useChat(): UseChatReturn {
                   return message;
                 }
 
-                const originalContent = message.originalContent ?? response.reply;
-                const next = {
+                return {
                   ...message,
-                  originalContent,
                   displayContent: translatedReply,
-                  language
-                } as Message & { translated?: boolean };
-                next.translated = true;
-                return next;
+                };
               })
             );
           });
@@ -196,15 +191,10 @@ export function useChat(): UseChatReturn {
                 return message;
               }
 
-              const originalContent = message.originalContent ?? reply;
-              const next = {
+              return {
                 ...message,
-                originalContent,
                 displayContent: translatedReply,
-                language
-              } as Message & { translated?: boolean };
-              next.translated = true;
-              return next;
+              };
             })
           );
         });
@@ -302,61 +292,70 @@ export function useChat(): UseChatReturn {
       if (sourceMessages.length === 0) {
         return;
       }
-
-      const normalizedMessages = sourceMessages.map(normalizeMessage);
       const requestId = translationRequestRef.current + 1;
       translationRequestRef.current = requestId;
 
-      const translated = await translateMessages(normalizedMessages, targetLang);
+      const assistantMessages = sourceMessages.filter((message) => message.role === "assistant");
+      if (assistantMessages.length === 0) {
+        return;
+      }
+
+      if (!isTranslatableLanguage(targetLang)) {
+        setMessagesState((prev) =>
+          prev.map((message) => {
+            if (message.role !== "assistant") {
+              return message;
+            }
+
+            const originalContent = message.originalContent ?? message.content;
+            assistantOriginalContent.set(message.id, originalContent);
+            return {
+              ...message,
+              originalContent,
+              displayContent: originalContent,
+            };
+          })
+        );
+        return;
+      }
+
+      const translatedPairs = await Promise.all(
+        assistantMessages.map(async (message) => {
+          const originalContent = message.originalContent ?? message.content;
+          const translatedContent = await translateText(originalContent, targetLang);
+          return {
+            id: message.id,
+            originalContent,
+            displayContent: translatedContent,
+          };
+        })
+      );
+
       if (translationRequestRef.current !== requestId) {
         return;
       }
 
-      const translatedById = new Map(translated.map((message) => [message.id, message]));
+      const translatedById = new Map(translatedPairs.map((entry) => [entry.id, entry]));
 
-      setMessagesState((prev) => {
-        let hasChanges = false;
-
-        const nextMessages = prev.map((message) => {
-          const translatedMessage = translatedById.get(message.id);
-          if (!translatedMessage) {
+      setMessagesState((prev) =>
+        prev.map((message) => {
+          if (message.role !== "assistant") {
             return message;
           }
 
-          const originalContent = translatedMessage.originalContent ?? message.originalContent ?? message.content;
-          const displayContent = translatedMessage.displayContent ?? originalContent;
-          const next = {
+          const translated = translatedById.get(message.id);
+          if (!translated) {
+            return message;
+          }
+
+          assistantOriginalContent.set(message.id, translated.originalContent);
+          return {
             ...message,
-            originalContent,
-            displayContent,
-            language: message.role === "assistant" ? (targetLang === "auto" ? "en" : targetLang) : message.language,
-          } as Message & { translated?: boolean };
-
-          next.translated =
-            message.role === "assistant" &&
-            targetLang !== "en" &&
-            targetLang !== "auto" &&
-            displayContent !== originalContent;
-
-          if (message.role === "assistant") {
-            assistantOriginalContent.set(message.id, originalContent);
-          }
-
-          const messageChanged =
-            message.originalContent !== next.originalContent ||
-            message.displayContent !== next.displayContent ||
-            message.language !== next.language ||
-            (message as Message & { translated?: boolean }).translated !== next.translated;
-
-          if (messageChanged) {
-            hasChanges = true;
-          }
-
-          return next;
-        });
-
-        return hasChanges ? nextMessages : prev;
-      });
+            originalContent: translated.originalContent,
+            displayContent: translated.displayContent,
+          };
+        })
+      );
     },
     []
   );

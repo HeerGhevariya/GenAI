@@ -1,10 +1,8 @@
-import type { LanguageCode, Message } from "../types";
-
 const translationCache = new Map<string, string>();
-const MAX_CHARS_PER_REQUEST = 500;
+const MAX_TEXT_LENGTH = 400;
 const CHUNK_DELAY_MS = 200;
 
-function getLangPair(targetLang: LanguageCode): string | null {
+function getLangPair(targetLang: string): string | null {
   if (targetLang === "hi" || targetLang === "hinglish") {
     return "en|hi";
   }
@@ -22,30 +20,30 @@ function sleep(ms: number): Promise<void> {
 
 function splitLongText(text: string): string[] {
   const normalized = text.trim();
-  if (normalized.length <= MAX_CHARS_PER_REQUEST) {
+  if (normalized.length <= MAX_TEXT_LENGTH) {
     return [normalized];
   }
 
-  const sentenceParts = normalized
+  const parts = normalized
     .split(/(?<=[.?!।])\s+/)
-    .map((part) => part.trim())
+    .map((item) => item.trim())
     .filter(Boolean);
 
-  if (sentenceParts.length === 0) {
+  if (parts.length === 0) {
     return [normalized];
   }
 
   const chunks: string[] = [];
   let current = "";
 
-  for (const part of sentenceParts) {
+  for (const part of parts) {
     if (!current) {
       current = part;
       continue;
     }
 
-    const candidate = `${current} ${part}`.trim();
-    if (candidate.length <= MAX_CHARS_PER_REQUEST) {
+    const candidate = `${current} ${part}`;
+    if (candidate.length <= MAX_TEXT_LENGTH) {
       current = candidate;
       continue;
     }
@@ -61,35 +59,29 @@ function splitLongText(text: string): string[] {
   return chunks;
 }
 
-async function translateChunk(chunk: string, targetLang: LanguageCode): Promise<string> {
-  const langPair = getLangPair(targetLang);
-  if (!langPair) {
-    return chunk;
-  }
-
-  const cacheKey = `${chunk}|${targetLang}`;
+async function translateChunk(chunk: string, targetLang: string): Promise<string> {
+  const cacheKey = `${chunk}___${targetLang}`;
   const cached = translationCache.get(cacheKey);
   if (cached) {
     return cached;
   }
 
-  try {
-    const url = new URL("https://api.mymemory.translated.net/get");
-    url.searchParams.set("q", chunk);
-    url.searchParams.set("langpair", langPair);
+  const langPair = getLangPair(targetLang);
+  if (!langPair) {
+    return chunk;
+  }
 
-    const response = await fetch(url.toString());
+  try {
+    const encoded = encodeURIComponent(chunk);
+    const response = await fetch(`https://api.mymemory.translated.net/get?q=${encoded}&langpair=${langPair}`);
     if (!response.ok) {
       return chunk;
     }
 
-    const payload = (await response.json()) as {
-      responseData?: {
-        translatedText?: string;
-      };
+    const data = (await response.json()) as {
+      responseData?: { translatedText?: string };
     };
-
-    const translated = payload.responseData?.translatedText?.trim() || chunk;
+    const translated = data.responseData?.translatedText?.trim() || chunk;
     translationCache.set(cacheKey, translated);
     return translated;
   } catch {
@@ -97,12 +89,12 @@ async function translateChunk(chunk: string, targetLang: LanguageCode): Promise<
   }
 }
 
-export async function translateText(text: string, targetLang: LanguageCode): Promise<string> {
+export async function translateText(text: string, targetLang: string): Promise<string> {
   if (!text || targetLang === "en" || targetLang === "auto") {
     return text;
   }
 
-  const cacheKey = `${text}|${targetLang}`;
+  const cacheKey = `${text}___${targetLang}`;
   const cached = translationCache.get(cacheKey);
   if (cached) {
     return cached;
@@ -118,41 +110,16 @@ export async function translateText(text: string, targetLang: LanguageCode): Pro
   }
 
   const translatedChunks: string[] = [];
+  for (let i = 0; i < chunks.length; i += 1) {
+    const translated = await translateChunk(chunks[i], targetLang);
+    translatedChunks.push(translated || chunks[i]);
 
-  for (let index = 0; index < chunks.length; index += 1) {
-    const translatedChunk = await translateChunk(chunks[index], targetLang);
-    translatedChunks.push(translatedChunk || chunks[index]);
-    if (index < chunks.length - 1) {
+    if (i < chunks.length - 1) {
       await sleep(CHUNK_DELAY_MS);
     }
   }
 
-  const merged = translatedChunks.join(" ").trim() || text;
-  translationCache.set(cacheKey, merged);
-  return merged;
-}
-
-export async function translateMessages(messages: Message[], targetLang: LanguageCode): Promise<Message[]> {
-  const translated = await Promise.all(
-    messages.map(async (message) => {
-      const originalContent = message.originalContent ?? message.content;
-
-      if (message.role !== "assistant") {
-        return {
-          ...message,
-          originalContent,
-          displayContent: originalContent,
-        };
-      }
-
-      const displayContent = await translateText(originalContent, targetLang);
-      return {
-        ...message,
-        originalContent,
-        displayContent,
-      };
-    })
-  );
-
-  return translated;
+  const result = translatedChunks.join(" ").trim() || text;
+  translationCache.set(cacheKey, result);
+  return result;
 }
