@@ -35,8 +35,8 @@ async def nvidia_chat_completion(
     extra_body: dict[str, Any] | None = None,
 ) -> Any:
     request_extra: dict[str, Any] = extra_body.copy() if extra_body else {}
-    if include_thinking and "chat_template_kwargs" not in request_extra:
-        request_extra["chat_template_kwargs"] = {"thinking": True}
+    if "chat_template_kwargs" not in request_extra:
+        request_extra["chat_template_kwargs"] = {"thinking": bool(include_thinking)}
 
     return await client.chat.completions.create(
         model=model or NVIDIA_MODEL,

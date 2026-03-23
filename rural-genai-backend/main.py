@@ -6,8 +6,8 @@ _key = os.getenv("NVIDIA_API_KEY", "")
 _gemini_key = os.getenv("GEMINI_API_KEY", "")
 print(f"\n{'='*60}")
 print(f"🚀 Gramin Sahayak Backend Starting...")
-print(f"🔑 NVIDIA_API_KEY: {'✅ ' + _key[:15] + '...' if _key else '❌ NOT FOUND'}")
-print(f"🔑 GEMINI_API_KEY: {'✅ ' + _gemini_key[:15] + '...' if _gemini_key else '⚠️ Not set (using current configured model)'}")
+print(f"🔑 NVIDIA_API_KEY: {'✅ ' + _key[:10] + '...' if _key else '❌ NOT FOUND'}")
+print(f"🔑 GEMINI_API_KEY: {'✅ ' + _gemini_key[:10] + '...' if _gemini_key else '⚠️ Not set (using current configured model)'}")
 print(f"🍃 MongoDB: {os.getenv('DATABASE_URL', 'mongodb://localhost:27017/')}")
 print(f"🌤️  Weather: {'✅ Set' if os.getenv('OPENWEATHER_API_KEY') else '⚠️ Not set'}")
 print(f"{'='*60}\n")
@@ -46,6 +46,7 @@ app = FastAPI(
 async def startup():
     await init_db()
     await whatsapp_session.ensure_session_store_ready()
+    print("✅ WhatsApp webhook ready at /whatsapp/webhook")
 
 
 @app.on_event("shutdown")

@@ -18,6 +18,10 @@ class ChatRequest(BaseModel):
         default=None,
         description="User's location for weather context (e.g. 'Valsad')",
     )
+    whatsapp_mode: Optional[bool] = Field(
+        default=False,
+        description="Set true for WhatsApp flow to prefer faster, shorter responses.",
+    )
 
 
 class ChatResponse(BaseModel):

@@ -1,4 +1,5 @@
 from dotenv import load_dotenv
+import os
 import re
 import traceback
 
@@ -140,6 +141,7 @@ async def ask_kimi(
     domain: str,
     weather: Optional[dict] = None,
     chat_history: Optional[list[dict]] = None,
+    whatsapp_mode: bool = False,
 ) -> str:
     if chat_history is None:
         chat_history = []
@@ -160,18 +162,38 @@ async def ask_kimi(
 
         messages = [{"role": "system", "content": system_prompt}]
         messages.append({"role": "system", "content": language_lock_prompt})
+        if whatsapp_mode:
+            messages.append(
+                {
+                    "role": "system",
+                    "content": (
+                        "WhatsApp fast mode: reply in maximum 3 short sentences. "
+                        "Keep response concise and practical."
+                    ),
+                }
+            )
         messages.extend(formatted_history[-6:])
         messages.append({"role": "user", "content": message})
 
+        fast_model = os.getenv("WHATSAPP_FAST_MODEL", "").strip()
+        model_name = fast_model if (whatsapp_mode and fast_model) else None
+        max_tokens = 300 if whatsapp_mode else 16384
+        timeout = 45.0 if whatsapp_mode else 60.0
+        temperature = 0.7 if whatsapp_mode else 1
+
+        extra_body = {
+            "reasoning_budget": 1024 if whatsapp_mode else 2048,
+        }
+
         response = await nvidia_chat_completion(
             messages=messages,
-            temperature=1,
+            temperature=temperature,
             top_p=1,
-            max_tokens=16384,
-            timeout=60.0,
-            extra_body={
-                "reasoning_budget": 2048,
-            },
+            max_tokens=max_tokens,
+            timeout=timeout,
+            model=model_name,
+            include_thinking=not whatsapp_mode,
+            extra_body=extra_body,
         )
 
         reply = response.choices[0].message.content
