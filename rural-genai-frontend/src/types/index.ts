@@ -28,6 +28,8 @@ export interface Message {
   id: string;
   role: Role;
   content: string;
+  originalContent?: string;
+  displayContent?: string;
   timestamp: string;
   language: LanguageCode | null;
   domain: DomainType | null;

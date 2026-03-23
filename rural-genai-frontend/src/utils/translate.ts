@@ -1,75 +1,158 @@
-import type { LanguageCode } from "../types";
+import type { LanguageCode, Message } from "../types";
 
-type TargetLanguage = Exclude<LanguageCode, "auto" | "en">;
+const translationCache = new Map<string, string>();
+const MAX_CHARS_PER_REQUEST = 500;
+const CHUNK_DELAY_MS = 200;
 
-const cache = new Map<string, string>();
-
-const devnagriToLatinMap: Record<string, string> = {
-  "अ": "a", "आ": "aa", "इ": "i", "ई": "ii", "उ": "u", "ऊ": "uu", "ए": "e", "ऐ": "ai", "ओ": "o", "औ": "au",
-  "क": "k", "ख": "kh", "ग": "g", "घ": "gh", "ङ": "n",
-  "च": "ch", "छ": "chh", "ज": "j", "झ": "jh", "ञ": "n",
-  "ट": "t", "ठ": "th", "ड": "d", "ढ": "dh", "ण": "n",
-  "त": "t", "थ": "th", "द": "d", "ध": "dh", "न": "n",
-  "प": "p", "फ": "ph", "ब": "b", "भ": "bh", "म": "m",
-  "य": "y", "र": "r", "ल": "l", "व": "v",
-  "श": "sh", "ष": "sh", "स": "s", "ह": "h",
-  "ा": "a", "ि": "i", "ी": "i", "ु": "u", "ू": "u", "े": "e", "ै": "ai", "ो": "o", "ौ": "au",
-  "ं": "n", "ः": "h", "्": "",
-  "।": "."
-};
-
-function toHinglish(text: string): string {
-  return text
-    .split("")
-    .map((char) => devnagriToLatinMap[char] ?? char)
-    .join("")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function getLangPair(targetLanguage: TargetLanguage): string {
-  if (targetLanguage === "gu") {
+function getLangPair(targetLang: LanguageCode): string | null {
+  if (targetLang === "hi" || targetLang === "hinglish") {
+    return "en|hi";
+  }
+  if (targetLang === "gu") {
     return "en|gu";
   }
-
-  return "en|hi";
+  return null;
 }
 
-export async function translateText(text: string, targetLanguage: LanguageCode): Promise<string> {
-  const content = text.trim();
-  if (!content || targetLanguage === "auto" || targetLanguage === "en") {
-    return text;
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+function splitLongText(text: string): string[] {
+  const normalized = text.trim();
+  if (normalized.length <= MAX_CHARS_PER_REQUEST) {
+    return [normalized];
   }
 
-  const cacheKey = `${targetLanguage}:${content}`;
-  const cached = cache.get(cacheKey);
+  const sentenceParts = normalized
+    .split(/(?<=[.?!।])\s+/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+
+  if (sentenceParts.length === 0) {
+    return [normalized];
+  }
+
+  const chunks: string[] = [];
+  let current = "";
+
+  for (const part of sentenceParts) {
+    if (!current) {
+      current = part;
+      continue;
+    }
+
+    const candidate = `${current} ${part}`.trim();
+    if (candidate.length <= MAX_CHARS_PER_REQUEST) {
+      current = candidate;
+      continue;
+    }
+
+    chunks.push(current);
+    current = part;
+  }
+
+  if (current) {
+    chunks.push(current);
+  }
+
+  return chunks;
+}
+
+async function translateChunk(chunk: string, targetLang: LanguageCode): Promise<string> {
+  const langPair = getLangPair(targetLang);
+  if (!langPair) {
+    return chunk;
+  }
+
+  const cacheKey = `${chunk}|${targetLang}`;
+  const cached = translationCache.get(cacheKey);
   if (cached) {
     return cached;
   }
 
   try {
     const url = new URL("https://api.mymemory.translated.net/get");
-    url.searchParams.set("q", content);
-    url.searchParams.set("langpair", getLangPair(targetLanguage));
+    url.searchParams.set("q", chunk);
+    url.searchParams.set("langpair", langPair);
 
     const response = await fetch(url.toString());
     if (!response.ok) {
-      throw new Error(`Translation failed with status ${response.status}`);
+      return chunk;
     }
 
     const payload = (await response.json()) as {
-      responseData?: { translatedText?: string };
+      responseData?: {
+        translatedText?: string;
+      };
     };
 
-    const translatedRaw = payload.responseData?.translatedText?.trim();
-    if (!translatedRaw) {
-      throw new Error("No translated text received");
-    }
-
-    const translated = targetLanguage === "hinglish" ? toHinglish(translatedRaw) : translatedRaw;
-    cache.set(cacheKey, translated);
+    const translated = payload.responseData?.translatedText?.trim() || chunk;
+    translationCache.set(cacheKey, translated);
     return translated;
   } catch {
+    return chunk;
+  }
+}
+
+export async function translateText(text: string, targetLang: LanguageCode): Promise<string> {
+  if (!text || targetLang === "en" || targetLang === "auto") {
     return text;
   }
+
+  const cacheKey = `${text}|${targetLang}`;
+  const cached = translationCache.get(cacheKey);
+  if (cached) {
+    return cached;
+  }
+
+  const chunks = splitLongText(text);
+
+  if (chunks.length === 1) {
+    const translated = await translateChunk(chunks[0], targetLang);
+    const result = translated || text;
+    translationCache.set(cacheKey, result);
+    return result;
+  }
+
+  const translatedChunks: string[] = [];
+
+  for (let index = 0; index < chunks.length; index += 1) {
+    const translatedChunk = await translateChunk(chunks[index], targetLang);
+    translatedChunks.push(translatedChunk || chunks[index]);
+    if (index < chunks.length - 1) {
+      await sleep(CHUNK_DELAY_MS);
+    }
+  }
+
+  const merged = translatedChunks.join(" ").trim() || text;
+  translationCache.set(cacheKey, merged);
+  return merged;
+}
+
+export async function translateMessages(messages: Message[], targetLang: LanguageCode): Promise<Message[]> {
+  const translated = await Promise.all(
+    messages.map(async (message) => {
+      const originalContent = message.originalContent ?? message.content;
+
+      if (message.role !== "assistant") {
+        return {
+          ...message,
+          originalContent,
+          displayContent: originalContent,
+        };
+      }
+
+      const displayContent = await translateText(originalContent, targetLang);
+      return {
+        ...message,
+        originalContent,
+        displayContent,
+      };
+    })
+  );
+
+  return translated;
 }

@@ -158,10 +158,13 @@ const App: React.FC = () => {
 
   const mapHistoryToMessage = useCallback((item: HistoryMessage, index: number): Message => {
     const idSuffix = item.role || "msg";
+    const originalContent = item.content;
     return {
       id: `${item.timestamp || Date.now().toString()}-${index}-${idSuffix}`,
       role: item.role,
       content: item.content,
+      originalContent,
+      displayContent: originalContent,
       timestamp: item.timestamp || new Date().toISOString(),
       language: item.language ?? "en",
       domain: item.domain ?? "general",

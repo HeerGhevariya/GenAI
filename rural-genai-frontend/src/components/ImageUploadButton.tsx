@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import type { DomainType, LanguageCode } from "../types";
 import { analyzeImage } from "../utils/api";
 import { cn } from "../utils/cn";
+import { translateText } from "../utils/translate";
 
 interface ImageUploadButtonProps {
   sessionId: string;
@@ -80,6 +81,7 @@ const ImageUploadButton: React.FC<ImageUploadButtonProps> = ({
       setUploadState("analyzing");
 
       const result = await analyzeImage(selectedFile, sessionId, language, location, question);
+      void translateText(result.reply, language);
       onAnalysisComplete(result.reply, result.language, result.domain, previewUrl);
       toast.success(t("image.uploadSuccess"));
       handleClose();

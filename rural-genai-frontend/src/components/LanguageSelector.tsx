@@ -17,7 +17,7 @@ const LanguageSelector: React.FC<LanguageSelectorProps> = ({ selectedLanguage, o
 
   return (
     <div className="px-4 py-3 bg-white border-b border-primary-50">
-      <p className="text-xs text-gray-400 mb-2">{t("language.label")}</p>
+      <p className="text-xs text-gray-400 mb-2">जवाब की भाषा / Response Language</p>
       <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
         {allowed.map((lang) => (
           <motion.button

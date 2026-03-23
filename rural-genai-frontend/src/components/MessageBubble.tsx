@@ -16,6 +16,7 @@ interface MessageBubbleProps {
 const MessageBubble: React.FC<MessageBubbleProps> = ({ message, onSpeak, isSpeaking }) => {
   const { t } = useTranslation();
   const translatedMessage = (message as Message & { translated?: boolean }).translated ?? false;
+  const bubbleText = message.displayContent ?? message.originalContent ?? message.content;
 
   if (message.role === "error") {
     return (
@@ -56,7 +57,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, onSpeak, isSpeak
                   className="w-full max-h-48 object-contain rounded-xl mb-2 bg-white/10"
                 />
               )}
-              <p className="leading-relaxed whitespace-pre-wrap break-words">{message.content}</p>
+              <p className="leading-relaxed whitespace-pre-wrap break-words">{bubbleText}</p>
             </div>
             <p className="text-2xs text-gray-400 text-right mt-1 px-1">{formatTimestamp(message.timestamp)}</p>
           </div>
@@ -88,7 +89,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, onSpeak, isSpeak
               boxShadow: "0 1px 8px rgba(0,0,0,0.07)"
             }}
           >
-            <p className="leading-relaxed whitespace-pre-wrap break-words">{message.content}</p>
+            <p className="leading-relaxed whitespace-pre-wrap break-words">{bubbleText}</p>
           </div>
           <div className="flex items-center justify-between mt-1 px-1">
             <div className="flex items-center gap-1.5">
