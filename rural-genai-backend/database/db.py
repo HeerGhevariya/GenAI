@@ -5,7 +5,8 @@ from dotenv import load_dotenv
 
 load_dotenv(override=True)
 
-MONGO_URI = os.getenv("DATABASE_URL", "mongodb://localhost:27017/").strip()
+MONGO_URI = os.getenv("MONGO_URI") or os.getenv("DATABASE_URL", "mongodb://localhost:27017/")
+MONGO_URI = MONGO_URI.strip()
 print(f"🍃 MongoDB URI: {MONGO_URI}")
 DB_NAME = "GenAI"
 COLLECTION_NAME = "GenAI"

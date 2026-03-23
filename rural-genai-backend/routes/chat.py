@@ -33,6 +33,7 @@ def _normalize_language_code(language: str | None) -> str:
     return code if code in {"auto", "hi", "gu", "en", "hinglish"} else "auto"
 
 
+@router.post("")
 @router.post("/")
 async def chat(request: ChatRequest):
     print(f"\n🔵 CHAT REQUEST: '{request.message[:60]}'")
@@ -41,6 +42,7 @@ async def chat(request: ChatRequest):
     print(f"   location: {request.location}")
 
     try:
+        whatsapp_mode = bool(request.whatsapp_mode)
         detected_language = _normalize_language_code(request.language)
         if not detected_language or detected_language == "auto":
             try:
@@ -58,7 +60,7 @@ async def chat(request: ChatRequest):
             detected_domain = "general"
 
         weather = None
-        if request.location and request.location.strip():
+        if not whatsapp_mode and request.location and request.location.strip():
             try:
                 weather = await get_weather(request.location)
                 print(f"🌤️ Weather fetched for {request.location}")
@@ -68,7 +70,7 @@ async def chat(request: ChatRequest):
         chat_history = []
         try:
             chat_history = await get_session_history(
-                request.session_id, limit=6
+                request.session_id, limit=2 if whatsapp_mode else 6
             )
             print(f"📚 History: {len(chat_history)} messages loaded")
         except Exception as e:
@@ -91,7 +93,8 @@ async def chat(request: ChatRequest):
             language=detected_language,
             domain=detected_domain,
             weather=weather,
-            chat_history=chat_history
+            chat_history=chat_history,
+            whatsapp_mode=whatsapp_mode,
         )
 
         print(f"✅ Final reply: {reply[:80]}...")
